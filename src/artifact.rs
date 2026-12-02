@@ -8,24 +8,27 @@ use crate::{
     calibration::{ArtifactIdentityError, LockedArtifactIdentity},
     clock::{ClockError, ClockFit},
     decoder::{
-        DISTANCE_MARGIN, DecoderArtifactError, FEATURE_COUNT, FINGER_ENERGY_RATIO, HandDecoder,
-        MAX_INTER_SENSOR_SKEW_US, VARIANCE_FLOOR,
+        DISTANCE_MARGIN, DecoderArtifactError, FEATURE_COUNT, HandDecoder,
+        MAX_INTER_SENSOR_SKEW_US, OWNER_MARGIN, VARIANCE_FLOOR,
     },
     layout::{Hand, PHYSICAL_POSITION_COUNT, core28_layout_manifest_bytes},
     manifest::{
         CANONICAL_SENSOR_ROLES, CORE28_LAYOUT_ID, SensorManifest, format_sha256,
         is_proper_axis_map, parse_sha256, sha256,
     },
-    pipeline::{DECISION_DELAY_FRAMES, REARM_IDLE_WINDOWS, WINDOW_FRAMES},
+    pipeline::{
+        CONTACT_GAIN_RANGE, CONTACT_SIMILARITY, DECISION_DELAY_FRAMES, REFRACTORY_FRAMES,
+        WINDOW_FRAMES,
+    },
     prompts::PromptCorpus,
 };
 
-pub const CALIBRATION_ARTIFACT_SCHEMA: &str = "invisible-keyboard-calibration-artifact-v4";
-pub const FEATURE_SCHEMA: &str = "relative-imu-peak-v1";
+pub const CALIBRATION_ARTIFACT_SCHEMA: &str = "invisible-keyboard-calibration-artifact-v6";
+pub const FEATURE_SCHEMA: &str = "whole-hand-ownership-relative-imu-peak-v1";
 pub const POSITION_TRAINING_POLICY: &str = "passive-surface-only-v1";
 pub const US_QWERTY_LAYOUT_ID: &str = "us-qwerty-v1";
-pub const US_QWERTY_CONFIRMATION_PROMPT_ID: &str = "confirm-us-qwerty-v1";
-pub const US_QWERTY_CONFIRMATION_COPY: &str = "Q W E R T Y U I O P / A S D F G H J K L / Z X C V B N M. Setup reads these physical key positions; the active OS language does not relabel them.";
+pub const US_QWERTY_CONFIRMATION_PROMPT_ID: &str = "confirm-us-qwerty-v2";
+pub const US_QWERTY_CONFIRMATION_COPY: &str = "Check the staggered US QWERTY rows on your keyboard. A starts a quarter key to the right of Q. Z starts half a key to the right of A. Setup uses physical key positions regardless of your OS language.";
 pub const MAX_ARTIFACT_BYTES: usize = 1_048_576;
 pub const MIN_ARTIFACT_POSITION_EXAMPLES: u16 = 3;
 
@@ -145,13 +148,15 @@ pub struct ArtifactSensorBinding {
 #[serde(deny_unknown_fields)]
 pub struct DecoderContract {
     pub feature_count: usize,
-    pub finger_energy_ratio: f64,
+    pub ownership_margin: f64,
     pub distance_margin: f64,
     pub variance_floor: f64,
     pub max_inter_sensor_skew_us: i32,
     pub window_frames: usize,
     pub decision_delay_frames: u8,
-    pub rearm_idle_windows: u8,
+    pub refractory_frames: u8,
+    pub contact_similarity: f64,
+    pub contact_gain_range: f64,
 }
 
 impl DecoderContract {
@@ -159,13 +164,15 @@ impl DecoderContract {
     pub const fn v1() -> Self {
         Self {
             feature_count: FEATURE_COUNT,
-            finger_energy_ratio: FINGER_ENERGY_RATIO,
+            ownership_margin: OWNER_MARGIN,
             distance_margin: DISTANCE_MARGIN,
             variance_floor: VARIANCE_FLOOR,
             max_inter_sensor_skew_us: MAX_INTER_SENSOR_SKEW_US,
             window_frames: WINDOW_FRAMES,
             decision_delay_frames: DECISION_DELAY_FRAMES,
-            rearm_idle_windows: REARM_IDLE_WINDOWS,
+            refractory_frames: REFRACTORY_FRAMES,
+            contact_similarity: CONTACT_SIMILARITY,
+            contact_gain_range: CONTACT_GAIN_RANGE,
         }
     }
 }

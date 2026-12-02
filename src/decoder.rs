@@ -1,11 +1,13 @@
 //! Causal personal calibration and an inspectable per-finger baseline decoder.
 
-use std::{error::Error, fmt};
+use std::{collections::BTreeMap, error::Error, fmt};
 
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    layout::{Finger, Hand, KeyUsage, PhysicalPosition, all_slots, usage_for_position},
+    layout::{
+        Finger, Hand, KeyUsage, PhysicalPosition, all_slots, position_index, usage_for_position,
+    },
     protocol::{
         ALL_SENSORS_VALID, FLAG_ACQUISITION_OVERRUN, FLAG_CLOCK_UNSYNCED, SENSOR_COUNT, SensorFrame,
     },
@@ -16,7 +18,9 @@ const DORSAL_SENSOR_INDEX: usize = 5;
 pub const FEATURE_COUNT: usize = 7;
 const MIN_POSITION_EXAMPLES: usize = 3;
 const MIN_IDLE_EXAMPLES: usize = 3;
-pub const FINGER_ENERGY_RATIO: f64 = 1.5;
+pub const OWNER_MARGIN: f64 = 0.1;
+const OWNER_BLEND: [f64; 3] = [0.5, 0.25, 0.25];
+const OWNER_RIDGE: f64 = 0.03;
 pub const DISTANCE_MARGIN: f64 = 1.25;
 pub const VARIANCE_FLOOR: f64 = 0.0025;
 
@@ -30,23 +34,28 @@ pub const MAX_INTER_SENSOR_SKEW_US: i32 = 5_000;
 ///
 /// Keep this state across capture stages and clock admission: a new window or
 /// worker does not reset the controller's sequence or sample-time history.
-/// Aggregate and valid per-sensor times must strictly advance in raw device
-/// microseconds. A clock mapping cannot establish controller continuity.
+/// Aggregate and fresh sensor times advance in raw device microseconds. A
+/// flagged repeat retains the preceding edge and axis values. A clock mapping cannot establish controller continuity.
 #[derive(Debug, Default)]
-pub(crate) struct FrameIntegrity {
+pub struct FrameIntegrity {
     previous_sequence: Option<u32>,
     previous_device_time_us: Option<u64>,
+    previous_readings: [crate::protocol::SensorReading; SENSOR_COUNT],
     previous_sensor_times_us: [Option<u64>; SENSOR_COUNT],
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum FrameIntegrityError {
+pub enum FrameIntegrityError {
     Quality(AbstainReason),
     Structure(WindowError),
 }
 
 impl FrameIntegrity {
-    pub(crate) fn observe(&mut self, frame: &SensorFrame) -> Result<(), FrameIntegrityError> {
+    /// Admit the next frame from the same controller.
+    ///
+    /// # Errors
+    /// Returns the first acquisition, sequence or timestamp fault.
+    pub fn observe(&mut self, frame: &SensorFrame) -> Result<(), FrameIntegrityError> {
         if let Some(reason) = frame_quality_issue(frame) {
             return Err(FrameIntegrityError::Quality(reason));
         }
@@ -65,7 +74,7 @@ impl FrameIntegrity {
     }
 
     /// The next raw sequence, unchanged when admission rejects a frame.
-    pub(crate) fn expected_sequence(&self) -> Option<u32> {
+    pub fn expected_sequence(&self) -> Option<u32> {
         self.previous_sequence
             .map(|previous| previous.wrapping_add(1))
     }
@@ -86,19 +95,38 @@ impl FrameIntegrity {
                 .device_time_us
                 .checked_add_signed(i64::from(frame.sensors[sensor].sample_time_offset_us))
                 .ok_or(WindowError::SampleTimeOutOfRange { sensor })?;
-            if self.previous_sensor_times_us[sensor].is_some_and(|previous| time_us <= previous) {
+            let repeated = frame.repeated(sensor);
+            let current = frame.sensors[sensor];
+            let prior = self.previous_readings[sensor];
+            if repeated
+                && !(0..=crate::protocol::REPEAT_AGE_LIMIT_US as i32)
+                    .contains(&-i32::from(current.sample_time_offset_us))
+            {
+                return Err(WindowError::SampleTimeOutOfRange { sensor });
+            }
+            if self.previous_sensor_times_us[sensor].is_some_and(|previous| {
+                if repeated {
+                    time_us != previous
+                        || current.acceleration != prior.acceleration
+                        || current.angular_velocity != prior.angular_velocity
+                } else {
+                    time_us <= previous
+                }
+            }) {
                 return Err(WindowError::SensorTimeRegression { sensor });
             }
             *sample_time_us = Some(time_us);
         }
         self.previous_device_time_us = Some(frame.device_time_us);
-        for (previous, current) in self
+        for (sensor, (previous, current)) in self
             .previous_sensor_times_us
             .iter_mut()
             .zip(sensor_times_us)
+            .enumerate()
         {
             if current.is_some() {
                 *previous = current;
+                self.previous_readings[sensor] = frame.sensors[sensor];
             }
         }
         Ok(())
@@ -348,6 +376,9 @@ pub enum CalibrationError {
         position: PhysicalPosition,
         observed: Finger,
     },
+    AmbiguousActingFinger {
+        position: PhysicalPosition,
+    },
     IntentNotSeparable {
         maximum_idle_energy: f64,
         minimum_tap_energy: f64,
@@ -382,8 +413,11 @@ impl fmt::Display for CalibrationError {
             ),
             Self::ActingFingerMismatch { position, observed } => write!(
                 formatter,
-                "calibration for {position:?} was dominated by {observed:?}"
+                "ownership calibration identified {observed:?} for {position:?}"
             ),
+            Self::AmbiguousActingFinger { position } => {
+                write!(formatter, "ambiguous finger motion for {position:?}")
+            }
             Self::IntentNotSeparable {
                 maximum_idle_energy,
                 minimum_tap_energy,
@@ -400,36 +434,170 @@ impl Error for CalibrationError {}
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct PositionModel {
+    contact: crate::pipeline::TapTemplate,
     position: PhysicalPosition,
     centroid: [f64; FEATURE_COUNT],
 }
 
-#[derive(Clone, Copy, Debug)]
+const SHAPE_BINS: usize = 4;
+const TRIAD_BLOCKS: usize = 2 * SHAPE_BINS;
+const TRIAD_WIDTH: usize = 3 * FINGER_SENSOR_COUNT;
+type HandShape = [[f64; TRIAD_WIDTH]; TRIAD_BLOCKS];
+
+#[derive(Debug)]
 struct WindowAnalysis {
     energies: [f64; FINGER_SENSOR_COUNT],
     peaks: [usize; FINGER_SENSOR_COUNT],
+    amplitude_score: [f64; FINGER_SENSOR_COUNT],
+    shape: HandShape,
 }
 
-impl WindowAnalysis {
-    fn strongest_sensor(self) -> usize {
-        let mut best = 0;
-        for index in 1..FINGER_SENSOR_COUNT {
-            if self.energies[index] > self.energies[best] {
-                best = index;
-            }
+/// Five personal linear corrections to the physical finger scores.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FingerOwnership {
+    hand: Hand,
+    weights: Box<[HandShape; FINGER_SENSOR_COUNT]>,
+    bias: [f64; FINGER_SENSOR_COUNT],
+}
+
+impl FingerOwnership {
+    fn zeroed(hand: Hand) -> Self {
+        Self {
+            hand,
+            weights: Box::new([HandShape::default(); FINGER_SENSOR_COUNT]),
+            bias: [0.0; FINGER_SENSOR_COUNT],
         }
-        best
     }
 
-    fn strongest_and_second(self) -> (usize, f64, f64) {
-        let strongest = self.strongest_sensor();
-        let mut second = 0.0_f64;
-        for (index, energy) in self.energies.into_iter().enumerate() {
-            if index != strongest {
-                second = second.max(energy);
+    /// Give each observed slot equal weight. Its target is the prompted digit
+    /// minus the mean physical scores already explained by the five boards.
+    pub fn fit<'a>(
+        hand: Hand,
+        examples: impl IntoIterator<Item = &'a CalibrationExample>,
+    ) -> Result<Self, CalibrationError> {
+        let mut slots = BTreeMap::<usize, (HandShape, [f64; FINGER_SENSOR_COUNT], usize)>::new();
+        for (index, example) in examples.into_iter().enumerate() {
+            let window = checked_example(hand, index, example)?;
+            if let Some(position) = example.position {
+                let slot = position_index(position)
+                    .ok_or(CalibrationError::MissingPosition { position })?;
+                let (shape, residual, count) = slots.entry(slot).or_default();
+                let analysis = analyze(window);
+                add_scaled_shape(shape, &analysis.shape, 1.0);
+                for (error, score) in residual.iter_mut().zip(analysis.amplitude_score) {
+                    *error -= score;
+                }
+                residual[position.finger.sensor_index()] += 1.0;
+                *count += 1;
             }
         }
-        (strongest, self.energies[strongest], second)
+
+        let n = slots.len();
+        let mut posture = HandShape::default();
+        let mut design = Vec::with_capacity(n);
+        let mut residuals = Vec::with_capacity(n);
+        for (mut shape, residual, count) in slots.into_values() {
+            let count = count_as_f64(count);
+            for v in shape.iter_mut().flatten() {
+                *v /= count;
+            }
+            add_scaled_shape(&mut posture, &shape, 1.0 / count_as_f64(n));
+            design.push(shape);
+            residuals.push(residual.map(|r| r / count));
+        }
+        for shape in &mut design {
+            add_scaled_shape(shape, &posture, -1.0);
+        }
+
+        solve_ownership_ridge(&design, &mut residuals);
+        let mut fitted = Self::zeroed(hand);
+        for (shape, dual) in design.iter().zip(residuals) {
+            for (weights, coefficient) in fitted.weights.iter_mut().zip(dual) {
+                add_scaled_shape(weights, shape, coefficient / count_as_f64(TRIAD_BLOCKS));
+            }
+        }
+        for (bias, weights) in fitted.bias.iter_mut().zip(fitted.weights.iter()) {
+            *bias = -shape_dot(weights, &posture);
+        }
+        Ok(fitted)
+    }
+
+    /// Identify an owner at a known contact. Intent and slot confidence are
+    /// separate decisions. The live decoder applies both.
+    pub fn classify(&self, window: &TapWindow) -> Result<Finger, AbstainReason> {
+        if window.hand() != self.hand {
+            return Err(AbstainReason::WrongHand);
+        }
+        let window = window.borrowed();
+        if let Some(reason) = quality_issue(window) {
+            return Err(reason);
+        }
+        self.owner(&analyze(window)).map(finger_for_sensor)
+    }
+
+    fn owner(&self, analysis: &WindowAnalysis) -> Result<usize, AbstainReason> {
+        if analysis.energies == [0.0; FINGER_SENSOR_COUNT] {
+            return Err(AbstainReason::AmbiguousFinger);
+        }
+        let scores = std::array::from_fn::<_, FINGER_SENSOR_COUNT, _>(|d| {
+            analysis.amplitude_score[d]
+                + shape_dot(&self.weights[d], &analysis.shape)
+                + self.bias[d]
+        });
+        let mut order = [0, 1, 2, 3, 4];
+        order.sort_unstable_by(|a, b| scores[*b].total_cmp(&scores[*a]));
+        if scores[order[0]] - scores[order[1]] < OWNER_MARGIN {
+            return Err(AbstainReason::AmbiguousFinger);
+        }
+        Ok(order[0])
+    }
+}
+
+fn shape_dot(a: &HandShape, b: &HandShape) -> f64 {
+    a.iter()
+        .flatten()
+        .zip(b.iter().flatten())
+        .map(|(x, y)| x * y)
+        .sum()
+}
+
+fn add_scaled_shape(sum: &mut HandShape, shape: &HandShape, scale: f64) {
+    for (total, x) in sum.iter_mut().flatten().zip(shape.iter().flatten()) {
+        *total += scale * x;
+    }
+}
+
+/// Solve (X Xᵀ / 8 + λI) A = R by Cholesky substitution. There are at most
+/// 17 observed slots. The eight signed triad blocks each have norm at most one.
+/// A positive λ keeps the system invertible even with identical slot means.
+fn solve_ownership_ridge(design: &[HandShape], residual: &mut [[f64; FINGER_SENSOR_COUNT]]) {
+    let n = design.len();
+    let mut lower = vec![vec![0.0; n]; n];
+    for i in 0..n {
+        for j in 0..=i {
+            let projection: f64 = lower[i][..j]
+                .iter()
+                .zip(&lower[j][..j])
+                .map(|(a, b)| a * b)
+                .sum();
+            let entry = shape_dot(&design[i], &design[j]) / count_as_f64(TRIAD_BLOCKS) - projection;
+            lower[i][j] = if i == j {
+                (entry + OWNER_RIDGE).sqrt()
+            } else {
+                entry / lower[j][j]
+            };
+        }
+        residual[i] = std::array::from_fn(|d| {
+            let known: f64 = (0..i).map(|j| lower[i][j] * residual[j][d]).sum();
+            (residual[i][d] - known) / lower[i][i]
+        });
+    }
+    for i in (0..n).rev() {
+        residual[i] = std::array::from_fn(|d| {
+            let known: f64 = (i + 1..n).map(|j| lower[j][i] * residual[j][d]).sum();
+            (residual[i][d] - known) / lower[i][i]
+        });
     }
 }
 
@@ -441,9 +609,38 @@ pub struct HandDecoder {
     intent_threshold: f64,
     variance: [f64; FEATURE_COUNT],
     models: Vec<PositionModel>,
+    ownership: FingerOwnership,
 }
 
 impl HandDecoder {
+    /// Replay fits the production segmenter from early taps. Equal slot centroids
+    /// let the caller score its own key head at the reported commit times.
+    pub fn segmentation_probe(
+        hand: Hand,
+        intent_threshold: f64,
+        support: &[CalibrationExample],
+    ) -> Result<Self, DecoderArtifactError> {
+        let mut contacts = crate::pipeline::TapTemplate::fit(support);
+        let models: Vec<_> = all_slots()
+            .iter()
+            .filter(|slot| slot.position.hand == hand)
+            .map(|slot| PositionModel {
+                contact: contacts.remove(&slot.position).unwrap_or_default(),
+                position: slot.position,
+                centroid: [0.0; FEATURE_COUNT],
+            })
+            .collect();
+        let decoder = Self {
+            ownership: FingerOwnership::zeroed(hand),
+            hand,
+            intent_threshold,
+            variance: [1.0; FEATURE_COUNT],
+            models,
+        };
+        decoder.validate_artifact()?;
+        Ok(decoder)
+    }
+
     /// Fit the complete 17-position geometry for one hand, including reserved
     /// positions and explicit idle examples.
     ///
@@ -479,38 +676,13 @@ impl HandDecoder {
             .copied()
             .map(|position| (position, Vec::<[f64; FEATURE_COUNT]>::new()))
             .collect::<Vec<_>>();
-        for (example_index, example) in training_examples.iter().enumerate() {
-            if example.window.hand() != hand {
-                return Err(CalibrationError::WrongHand {
-                    expected: hand,
-                    actual: example.window.hand(),
-                });
-            }
-            let window = example.window.borrowed();
-            if let Some(reason) = quality_issue(window) {
-                return Err(CalibrationError::UnusableExample {
-                    index: example_index,
-                    reason,
-                });
-            }
-            let analysis = analyze(window);
+        let ownership = FingerOwnership::fit(hand, training_examples)?;
+        for example in training_examples {
             if let Some(position) = example.position {
-                if position.hand != hand {
-                    return Err(CalibrationError::WrongHand {
-                        expected: hand,
-                        actual: position.hand,
-                    });
-                }
+                let window = example.window.borrowed();
                 let expected_sensor = position.finger.sensor_index();
-                let observed_sensor = analysis.strongest_sensor();
-                if observed_sensor != expected_sensor {
-                    return Err(CalibrationError::ActingFingerMismatch {
-                        position,
-                        observed: finger_for_sensor(observed_sensor),
-                    });
-                }
-                let feature =
-                    extract_feature(window, expected_sensor, analysis.peaks[expected_sensor]);
+                let (_, peak) = finger_peak(window, expected_sensor);
+                let feature = extract_feature(window, expected_sensor, peak);
                 let target = samples
                     .iter_mut()
                     .find(|(candidate, _)| *candidate == position)
@@ -519,6 +691,7 @@ impl HandDecoder {
             }
         }
 
+        let mut contacts = crate::pipeline::TapTemplate::fit(training_examples);
         let mut models = Vec::with_capacity(positions.len());
         for (position, position_samples) in &samples {
             if position_samples.is_empty() {
@@ -533,19 +706,23 @@ impl HandDecoder {
                 });
             }
             models.push(PositionModel {
+                contact: contacts
+                    .remove(position)
+                    .expect("position has calibration examples"),
                 position: *position,
                 centroid: mean_feature(position_samples),
             });
         }
 
         let variance = pooled_variance(&samples, &models);
-        let intent_threshold = select_intent_threshold(hand, threshold_examples)?;
+        let intent_threshold = select_intent_threshold(&ownership, threshold_examples)?;
 
         Ok(Self {
             hand,
             intent_threshold,
             variance,
             models,
+            ownership,
         })
     }
 
@@ -555,7 +732,7 @@ impl HandDecoder {
     /// near a physical-key label. It is not a hardware-validated tap detector.
     #[must_use]
     pub fn contact_energy(window: &TapWindow, finger: Finger) -> f64 {
-        analyze(window.borrowed()).energies[finger.sensor_index()]
+        finger_peak(window.borrowed(), finger.sensor_index()).0
     }
 
     /// Return the dynamic, position-independent finger-to-dorsal energies.
@@ -629,23 +806,41 @@ impl HandDecoder {
         self.decode_borrowed(window.borrowed())
     }
 
-    /// Decode an already validated borrowed window without allocating.
-    pub(crate) fn decode_borrowed(&self, window: BorrowedTapWindow<'_>) -> Decision {
-        if window.hand() != self.hand {
-            return Decision::abstain(window, AbstainReason::WrongHand);
-        }
-        if let Some(reason) = quality_issue(window) {
-            return Decision::abstain(window, reason);
-        }
+    fn decode_borrowed(&self, window: BorrowedTapWindow<'_>) -> Decision {
+        self.reject_window(window)
+            .unwrap_or_else(|| self.classify_contact(window))
+    }
 
-        let analysis = analyze(window);
-        let (sensor, strongest, second) = analysis.strongest_and_second();
-        if strongest < self.intent_threshold {
+    pub(crate) fn reject_window(&self, window: BorrowedTapWindow<'_>) -> Option<Decision> {
+        let reason = if window.hand() != self.hand {
+            AbstainReason::WrongHand
+        } else {
+            quality_issue(window)?
+        };
+        Some(Decision::abstain(window, reason))
+    }
+
+    /// The caller has checked hand identity and acquisition quality.
+    pub(crate) fn classify_contact(&self, window: BorrowedTapWindow<'_>) -> Decision {
+        // A quiet stream costs only a peak-energy scan. On an active window
+        // the first crossing ends that scan before whole-hand feature extraction.
+        let has_intent = window.iter().any(|frame| {
+            (0..FINGER_SENSOR_COUNT).any(|sensor| {
+                relative_vector(frame, sensor)
+                    .iter()
+                    .map(|x| x * x)
+                    .sum::<f64>()
+                    >= self.intent_threshold
+            })
+        });
+        if !has_intent {
             return Decision::abstain(window, AbstainReason::NoIntent);
         }
-        if second > 0.0 && strongest / second < FINGER_ENERGY_RATIO {
-            return Decision::abstain(window, AbstainReason::AmbiguousFinger);
-        }
+        let analysis = analyze(window);
+        let sensor = match self.ownership.owner(&analysis) {
+            Ok(sensor) => sensor,
+            Err(reason) => return Decision::abstain(window, reason),
+        };
 
         let feature = extract_feature(window, sensor, analysis.peaks[sensor]);
         let finger = finger_for_sensor(sensor);
@@ -701,6 +896,14 @@ impl HandDecoder {
         }
     }
 
+    pub(crate) fn contact_templates(
+        &self,
+    ) -> impl Iterator<Item = (usize, &crate::pipeline::TapTemplate)> {
+        self.models
+            .iter()
+            .map(|m| (m.position.finger.sensor_index(), &m.contact))
+    }
+
     /// Return the hand this calibration artifact accepts.
     #[must_use]
     pub const fn hand(&self) -> Hand {
@@ -729,6 +932,20 @@ impl HandDecoder {
             .filter(|slot| slot.position.hand == self.hand)
             .map(|slot| slot.position)
             .collect::<Vec<_>>();
+        // A residual column has norm <= sqrt(17). Ridge bounds each weight
+        // vector's norm by sqrt(17)/(2*sqrt(8λ)), and |bias| by sqrt(8) times that.
+        if self.ownership.hand != self.hand
+            || self
+                .ownership
+                .weights
+                .iter()
+                .flatten()
+                .flatten()
+                .chain(&self.ownership.bias)
+                .any(|value| !value.is_finite() || value.abs() > 16.0)
+        {
+            return Err(DecoderArtifactError::InvalidOwnership);
+        }
         if self.models.len() != expected.len() {
             return Err(DecoderArtifactError::InvalidModelCount {
                 expected: expected.len(),
@@ -756,6 +973,7 @@ impl HandDecoder {
 pub enum DecoderArtifactError {
     InvalidIntentThreshold,
     InvalidVariance,
+    InvalidOwnership,
     InvalidModelCount {
         expected: usize,
         actual: usize,
@@ -777,6 +995,9 @@ impl fmt::Display for DecoderArtifactError {
                 formatter.write_str("decoder intent threshold is invalid")
             }
             Self::InvalidVariance => formatter.write_str("decoder variance is invalid"),
+            Self::InvalidOwnership => {
+                formatter.write_str("decoder ownership signatures are invalid")
+            }
             Self::InvalidModelCount { expected, actual } => write!(
                 formatter,
                 "decoder has {actual} position models; expected {expected}"
@@ -799,7 +1020,7 @@ impl fmt::Display for DecoderArtifactError {
 impl Error for DecoderArtifactError {}
 
 fn select_intent_threshold(
-    hand: Hand,
+    ownership: &FingerOwnership,
     examples: &[CalibrationExample],
 ) -> Result<f64, CalibrationError> {
     let mut idle_count = 0;
@@ -808,44 +1029,16 @@ fn select_intent_threshold(
     let mut minimum_tap_energy = f64::INFINITY;
 
     for (example_index, example) in examples.iter().enumerate() {
-        if example.window.hand() != hand {
-            return Err(CalibrationError::WrongHand {
-                expected: hand,
-                actual: example.window.hand(),
-            });
-        }
-        let window = example.window.borrowed();
-        if let Some(reason) = quality_issue(window) {
-            return Err(CalibrationError::UnusableExample {
-                index: example_index,
-                reason,
-            });
-        }
+        let window = checked_example(ownership.hand, example_index, example)?;
         let analysis = analyze(window);
-        match example.position {
-            None => {
-                idle_count += 1;
-                maximum_idle_energy =
-                    maximum_idle_energy.max(analysis.energies.into_iter().fold(0.0_f64, f64::max));
-            }
-            Some(position) => {
-                if position.hand != hand {
-                    return Err(CalibrationError::WrongHand {
-                        expected: hand,
-                        actual: position.hand,
-                    });
-                }
-                let expected_sensor = position.finger.sensor_index();
-                let observed_sensor = analysis.strongest_sensor();
-                if observed_sensor != expected_sensor {
-                    return Err(CalibrationError::ActingFingerMismatch {
-                        position,
-                        observed: finger_for_sensor(observed_sensor),
-                    });
-                }
-                observed_fingers[expected_sensor] = true;
-                minimum_tap_energy = minimum_tap_energy.min(analysis.energies[expected_sensor]);
-            }
+        let energy = analysis.energies.into_iter().fold(0.0, f64::max);
+        if let Some(position) = example.position {
+            check_finger(ownership, &analysis, position)?;
+            observed_fingers[position.finger.sensor_index()] = true;
+            minimum_tap_energy = minimum_tap_energy.min(energy);
+        } else {
+            idle_count += 1;
+            maximum_idle_energy = maximum_idle_energy.max(energy);
         }
     }
 
@@ -872,36 +1065,65 @@ fn validate_acting_fingers(
     hand: Hand,
     examples: &[CalibrationExample],
 ) -> Result<(), CalibrationError> {
-    for (example_index, example) in examples.iter().enumerate() {
-        if example.window.hand() != hand {
+    // Each keyboard example is scored using other taps of that position.
+    // A window must never contribute to the fit used to validate it.
+    let mut counts = BTreeMap::<PhysicalPosition, usize>::new();
+    let mut folds = [Vec::new(), Vec::new()];
+    for (index, example) in examples.iter().enumerate() {
+        checked_example(hand, index, example)?;
+        if let Some(position) = example.position {
+            let count = counts.entry(position).or_default();
+            folds[*count % 2].push(example);
+            *count += 1;
+        }
+    }
+    for (fit, query) in [(&folds[0], &folds[1]), (&folds[1], &folds[0])] {
+        let ownership = FingerOwnership::fit(hand, fit.iter().copied())?;
+        for example in query {
+            let position = example.position.expect("labelled keyboard example");
+            check_finger(&ownership, &analyze(example.window.borrowed()), position)?;
+        }
+    }
+    Ok(())
+}
+
+fn checked_example(
+    hand: Hand,
+    index: usize,
+    example: &CalibrationExample,
+) -> Result<BorrowedTapWindow<'_>, CalibrationError> {
+    for actual in [
+        Some(example.window.hand()),
+        example.position.map(|p| p.hand),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        if actual != hand {
             return Err(CalibrationError::WrongHand {
                 expected: hand,
-                actual: example.window.hand(),
+                actual,
             });
         }
-        let window = example.window.borrowed();
-        if let Some(reason) = quality_issue(window) {
-            return Err(CalibrationError::UnusableExample {
-                index: example_index,
-                reason,
-            });
-        }
-        let Some(position) = example.position else {
-            continue;
-        };
-        if position.hand != hand {
-            return Err(CalibrationError::WrongHand {
-                expected: hand,
-                actual: position.hand,
-            });
-        }
-        let observed_sensor = analyze(window).strongest_sensor();
-        if observed_sensor != position.finger.sensor_index() {
-            return Err(CalibrationError::ActingFingerMismatch {
-                position,
-                observed: finger_for_sensor(observed_sensor),
-            });
-        }
+    }
+    let window = example.window.borrowed();
+    if let Some(reason) = quality_issue(window) {
+        return Err(CalibrationError::UnusableExample { index, reason });
+    }
+    Ok(window)
+}
+
+fn check_finger(
+    ownership: &FingerOwnership,
+    analysis: &WindowAnalysis,
+    position: PhysicalPosition,
+) -> Result<(), CalibrationError> {
+    let observed = ownership
+        .owner(analysis)
+        .map(finger_for_sensor)
+        .map_err(|_| CalibrationError::AmbiguousActingFinger { position })?;
+    if observed != position.finger {
+        return Err(CalibrationError::ActingFingerMismatch { position, observed });
     }
     Ok(())
 }
@@ -962,17 +1184,85 @@ fn maximum_timing_skew_us<'a>(frames: impl Iterator<Item = &'a SensorFrame>) -> 
 fn analyze(window: BorrowedTapWindow<'_>) -> WindowAnalysis {
     let mut energies = [0.0_f64; FINGER_SENSOR_COUNT];
     let mut peaks = [0_usize; FINGER_SENSOR_COUNT];
-    for sensor in 0..FINGER_SENSOR_COUNT {
-        for (frame_index, frame) in window.iter().enumerate() {
-            let vector = relative_vector(frame, sensor);
-            let energy = vector.into_iter().map(|value| value * value).sum();
-            if energy > energies[sensor] {
-                energies[sensor] = energy;
-                peaks[sensor] = frame_index;
+    let mut impact = [0.0_f64; FINGER_SENSOR_COUNT];
+    let mut rotation = [0.0_f64; FINGER_SENSOR_COUNT];
+    let mut shape = HandShape::default();
+    let mut prior = [[0.0; 3]; FINGER_SENSOR_COUNT];
+    let len = window.len();
+    let mut index = 0;
+    for bin in 0..SHAPE_BINS {
+        let width = len / SHAPE_BINS + usize::from(bin < len % SHAPE_BINS);
+        let mean_denominator = count_as_f64(width);
+        for _ in 0..width {
+            let frame = window.frame(index);
+            for sensor in 0..FINGER_SENSOR_COUNT {
+                let vector = relative_vector(frame, sensor);
+                let energy = vector.iter().map(|x| x * x).sum();
+                if energy > energies[sensor] {
+                    energies[sensor] = energy;
+                    peaks[sensor] = index;
+                }
+                if index > 0 && index + 6 >= len {
+                    let change = (0..3).map(|a| (vector[a] - prior[sensor][a]).powi(2)).sum();
+                    impact[sensor] = impact[sensor].max(change);
+                }
+                prior[sensor].copy_from_slice(&vector[..3]);
+                if index + 8 >= len {
+                    rotation[sensor] += vector[3..].iter().map(|v| v * v).sum::<f64>();
+                }
+                for (axis, v) in vector.into_iter().enumerate() {
+                    shape[2 * bin + axis / 3][3 * sensor + axis % 3] += v / mean_denominator;
+                }
             }
+            index += 1;
         }
     }
-    WindowAnalysis { energies, peaks }
+    let peak = energies.map(f64::sqrt);
+    let floor = (0.1 * peak.into_iter().fold(0.0, f64::max)).max(1.0);
+    let signals = [
+        peak,
+        impact.map(f64::sqrt),
+        rotation.map(|v| (v / count_as_f64(len.min(8))).sqrt()),
+    ];
+    let mut amplitude_score = [0.0; FINGER_SENSOR_COUNT];
+    for (amplitude, weight) in signals.into_iter().zip(OWNER_BLEND) {
+        let scale = amplitude.into_iter().fold(floor, f64::max);
+        for (total, value) in amplitude_score.iter_mut().zip(amplitude) {
+            *total += weight * value / scale;
+        }
+    }
+    // At a known contact, an isolated pulse can identify its finger even if
+    // only one modality moves. Overall amplitude is checked by the intent gate.
+    let scale = amplitude_score.into_iter().fold(f64::EPSILON, f64::max);
+    for score in &mut amplitude_score {
+        *score /= scale;
+    }
+    for block in &mut shape {
+        let scale = block.iter().map(|v| v * v).sum::<f64>().sqrt().max(floor);
+        for value in block {
+            *value /= scale;
+        }
+    }
+    WindowAnalysis {
+        energies,
+        peaks,
+        amplitude_score,
+        shape,
+    }
+}
+
+fn finger_peak(window: BorrowedTapWindow<'_>, sensor: usize) -> (f64, usize) {
+    let mut peak = (0.0, 0);
+    for (index, frame) in window.iter().enumerate() {
+        let energy: f64 = relative_vector(frame, sensor)
+            .into_iter()
+            .map(|v| v * v)
+            .sum();
+        if energy > peak.0 {
+            peak = (energy, index);
+        }
+    }
+    peak
 }
 
 fn extract_feature(
@@ -997,7 +1287,7 @@ fn extract_feature(
     feature
 }
 
-fn relative_vector(frame: &SensorFrame, sensor: usize) -> [f64; 6] {
+pub(crate) fn relative_vector(frame: &SensorFrame, sensor: usize) -> [f64; 6] {
     let finger = frame.sensors[sensor];
     let dorsal = frame.sensors[DORSAL_SENSOR_INDEX];
     [

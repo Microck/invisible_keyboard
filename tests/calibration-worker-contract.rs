@@ -1416,6 +1416,7 @@ fn manifest() -> AcquisitionManifest {
         filter_profile: "gate0-raw-v1".to_owned(),
         i2c_bus_hz: 400_000,
         nominal_period_us: 5_000,
+        repeat_age_limit_us: invisible_keyboard::protocol::REPEAT_AGE_LIMIT_US,
         prompt_corpus_sha256: format_sha256(
             &invisible_keyboard::prompts::PromptCorpus::v1().sha256(),
         ),

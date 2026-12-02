@@ -1,7 +1,7 @@
 use invisible_keyboard::{
     decoder::{AbstainReason, DecisionKind, HandDecoder, WindowError},
     layout::{Hand, KeyUsage, all_slots},
-    pipeline::{CausalPipeline, PipelineError},
+    pipeline::{CausalPipeline, DECISION_DELAY_FRAMES, PipelineError, WINDOW_FRAMES},
     protocol::SensorFrame,
     simulation::SyntheticConfig,
 };
@@ -77,30 +77,34 @@ fn continuous_stream_emits_exactly_one_key_decision_per_tap() {
 }
 
 #[test]
-fn retained_short_impulse_is_timestamped_at_the_commit_frame() {
+fn similarity_peak_is_timestamped_at_the_commit_frame() {
     let config = SyntheticConfig::new(Hand::Left, 0x0052_504c_594c).with_noise(0);
-    let decoder = HandDecoder::calibrate(Hand::Left, &config.calibration_examples(5, 20))
-        .expect("complete synthetic calibration fits");
+    let decoder = HandDecoder::calibrate(Hand::Left, &config.calibration_examples(5, 20)).unwrap();
     let position = all_slots()
         .iter()
         .find(|slot| slot.label == "A")
         .unwrap()
         .position;
+    let tap = config.tap_window(position, 100);
+    let idle = config.idle_window(101);
     let mut pipeline = CausalPipeline::new(decoder);
-    let impulse = config.tap_window(position, 100).frames()[15];
-    let idle = config.idle_window(101).frames()[0];
-    for index in 0..19 {
-        let mut frame = if index == 0 { impulse } else { idle };
-        frame.sequence = index;
-        frame.device_time_us = 25_000 + u64::from(index) * 5_000;
-        let decision = pipeline.push(frame).expect("monotonic impulse stream");
-        if index < 18 {
-            assert_eq!(decision, None, "fixed delay must include all three frames");
-        } else {
-            let decision = decision.expect("retained impulse commits after three frames");
+    let commit = WINDOW_FRAMES - 1 + usize::from(DECISION_DELAY_FRAMES);
+    for (i, mut frame) in tap
+        .frames()
+        .iter()
+        .chain(idle.frames())
+        .copied()
+        .enumerate()
+    {
+        frame.sequence = u32::try_from(i).unwrap();
+        frame.device_time_us = 25_000 + u64::try_from(i).unwrap() * 5_000;
+        let decision = pipeline.push(frame).unwrap();
+        if i == commit {
+            let decision = decision.expect("the first falling sample confirms the calibrated peak");
             assert_eq!(decision.kind, DecisionKind::Key(KeyUsage::A));
             assert_eq!(decision.decision_time_us, frame.device_time_us);
-            assert_eq!(decision.decision_time_us, 115_000);
+        } else {
+            assert_eq!(decision, None);
         }
     }
 }
@@ -165,83 +169,32 @@ fn wrong_hand_frame_resets_the_pipeline_and_returns_an_error() {
 }
 
 #[test]
-fn contact_before_four_idle_windows_cannot_emit_a_repeat() {
+fn two_taps_on_one_hand_do_not_need_an_idle_window_between_them() {
     let config = SyntheticConfig::new(Hand::Left, 0x5eed_1d1e);
-    let decoder = HandDecoder::calibrate(Hand::Left, &config.calibration_examples(5, 20))
-        .expect("complete synthetic calibration fits");
+    let decoder = HandDecoder::calibrate(Hand::Left, &config.calibration_examples(5, 20)).unwrap();
     let mut pipeline = CausalPipeline::new(decoder);
-    let position = all_slots()
-        .iter()
-        .find(|slot| slot.label == "A")
-        .expect("A exists")
-        .position;
-    let idle = config.idle_window(300);
-    let tap = config.tap_window(position, 301);
-    let strong_contact = [tap.frames()[15]; 4];
-    let mut next_sequence = 0;
-    let mut next_time_us = 0;
-
-    let mut decisions = feed_rebased(
+    let position = |key| {
+        all_slots()
+            .iter()
+            .find(|slot| slot.label == key)
+            .unwrap()
+            .position
+    };
+    let mut decisions = feed_window(&mut pipeline, &config.idle_window(300));
+    decisions.extend(feed_window(
         &mut pipeline,
-        idle.frames(),
-        &mut next_sequence,
-        &mut next_time_us,
-    );
-    decisions.extend(feed_rebased(
-        &mut pipeline,
-        &strong_contact,
-        &mut next_sequence,
-        &mut next_time_us,
+        &config.tap_window(position("A"), 301),
     ));
-    assert_eq!(decisions, [DecisionKind::Key(KeyUsage::A)]);
-
-    // Sixteen samples flush the prior contact and count as one idle window.
-    // Two more samples reach three idle windows, which must not rearm output.
-    decisions.extend(feed_rebased(
+    decisions.extend(feed_window(
         &mut pipeline,
-        idle.frames(),
-        &mut next_sequence,
-        &mut next_time_us,
+        &config.tap_window(position("S"), 302),
     ));
-    decisions.extend(feed_rebased(
-        &mut pipeline,
-        &idle.frames()[..2],
-        &mut next_sequence,
-        &mut next_time_us,
-    ));
-    decisions.extend(feed_rebased(
-        &mut pipeline,
-        &strong_contact,
-        &mut next_sequence,
-        &mut next_time_us,
-    ));
-    assert_eq!(decisions, [DecisionKind::Key(KeyUsage::A)]);
-
-    // Nineteen idle samples flush that contact and provide four clean rolling
-    // windows. A later four-frame contact can now produce one new decision.
-    decisions.extend(feed_rebased(
-        &mut pipeline,
-        idle.frames(),
-        &mut next_sequence,
-        &mut next_time_us,
-    ));
-    decisions.extend(feed_rebased(
-        &mut pipeline,
-        &idle.frames()[..3],
-        &mut next_sequence,
-        &mut next_time_us,
-    ));
-    decisions.extend(feed_rebased(
-        &mut pipeline,
-        &strong_contact,
-        &mut next_sequence,
-        &mut next_time_us,
-    ));
+    decisions.extend(feed_window(&mut pipeline, &config.idle_window(303)));
     assert_eq!(
         decisions,
         [
             DecisionKind::Key(KeyUsage::A),
-            DecisionKind::Key(KeyUsage::A),
+            DecisionKind::Key(KeyUsage::S)
         ]
     );
 }
@@ -259,7 +212,6 @@ fn quality_fault_during_repeat_suppression_is_still_emitted() {
         .position;
     let idle = config.idle_window(350);
     let tap = config.tap_window(position, 351);
-    let strong_contact = [tap.frames()[15]; 4];
     let mut next_sequence = 0;
     let mut next_time_us = 0;
 
@@ -271,7 +223,13 @@ fn quality_fault_during_repeat_suppression_is_still_emitted() {
     );
     decisions.extend(feed_rebased(
         &mut pipeline,
-        &strong_contact,
+        tap.frames(),
+        &mut next_sequence,
+        &mut next_time_us,
+    ));
+    decisions.extend(feed_rebased(
+        &mut pipeline,
+        &idle.frames()[..usize::from(DECISION_DELAY_FRAMES)],
         &mut next_sequence,
         &mut next_time_us,
     ));

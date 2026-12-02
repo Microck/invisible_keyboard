@@ -1,0 +1,24 @@
+{
+  "name": "BMI270",
+  "source": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.pdf",
+  "odrHz": 200,
+  "bandwidthHz": 50.0,
+  "accel": {
+    "range": 8,
+    "lsb": 0.000244140625,
+    "noiseDensity": 0.00016,
+    "offset": 0.02,
+    "offsetPerC": 0.00025,
+    "gainPerC": 0,
+    "biasInstability": 0
+  },
+  "gyro": {
+    "range": 1000,
+    "lsb": 0.030487804878048783,
+    "noiseDensity": 0.007,
+    "offset": 0,
+    "offsetPerC": 0.015,
+    "gainPerC": 0,
+    "biasInstability": 0
+  }
+}

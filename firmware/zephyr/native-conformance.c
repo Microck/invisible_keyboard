@@ -37,6 +37,7 @@ typedef struct {
   (IKB_SENSOR_SHUTDOWN_TRANSACTION_COUNT + 1U)
 
 typedef struct {
+  uint8_t mux_mask;
   uint8_t selected_channel;
   uint8_t registers[IKB_SENSOR_COUNT][256];
   uint8_t output_registers[IKB_SENSOR_COUNT][12];
@@ -198,31 +199,34 @@ static bool record_shutdown_transaction(fake_sensor_bus_t *bus,
   return index != bus->shutdown_fail_index;
 }
 
-static bool fake_select_channel(void *context, uint8_t channel) {
+static bool fake_write_mux(void *context, uint8_t mask) {
   fake_sensor_bus_t *bus = context;
-  if (channel >= IKB_SENSOR_COUNT ||
-      bus->channel_count >= sizeof(bus->channel_order)) {
-    return false;
+  bus->mux_mask = mask;
+  bus->selected_channel = UINT8_MAX;
+  if (mask != 0U) {
+    uint8_t channel = 0U;
+    while (channel < IKB_SENSOR_COUNT && mask != (1U << channel)) ++channel;
+    if (channel == IKB_SENSOR_COUNT || bus->channel_count >= sizeof(bus->channel_order)) {
+      return false;
+    }
+    bus->selected_channel = channel;
+    bus->channel_order[bus->channel_count++] = channel;
   }
-  bus->selected_channel = channel;
-  bus->channel_order[bus->channel_count++] = channel;
-  const uint8_t mask = (uint8_t)(1U << channel);
   if (bus->emit_startup_transcript) {
-    printf("W 70 %02x\nD 10\nR 70 %02x\n", (unsigned int)mask,
-           (unsigned int)mask);
+    printf("W 70 %02x\n", (unsigned int)mask);
   }
-  return record_shutdown_transaction(bus, SHUTDOWN_MUX_WRITE, channel, 0U,
-                                     mask) &&
-         record_shutdown_transaction(bus, SHUTDOWN_MUX_READ, channel, 0U,
-                                     mask);
+  return record_shutdown_transaction(bus, SHUTDOWN_MUX_WRITE,
+                                     bus->selected_channel, 0U, mask);
 }
 
-static bool fake_deselect_all(void *context) {
+static bool fake_read_mux(void *context, uint8_t *mask) {
   fake_sensor_bus_t *bus = context;
-  return record_shutdown_transaction(bus, SHUTDOWN_MUX_WRITE, UINT8_MAX, 0U,
-                                     0U) &&
-         record_shutdown_transaction(bus, SHUTDOWN_MUX_READ, UINT8_MAX, 0U,
-                                     0U);
+  *mask = bus->mux_mask;
+  if (bus->emit_startup_transcript) {
+    printf("R 70 %02x\n", (unsigned int)*mask);
+  }
+  return record_shutdown_transaction(bus, SHUTDOWN_MUX_READ,
+                                     bus->selected_channel, 0U, *mask);
 }
 
 static bool fake_write_register(void *context, uint8_t register_address,
@@ -304,8 +308,8 @@ static void fake_delay_us(void *context, uint32_t delay_us) {
 static ikb_sensor_bus_t fake_bus_interface(fake_sensor_bus_t *bus) {
   return (ikb_sensor_bus_t){
       .context = bus,
-      .select_channel = fake_select_channel,
-      .deselect_all = fake_deselect_all,
+      .write_mux = fake_write_mux,
+      .read_mux = fake_read_mux,
       .write_register = fake_write_register,
       .read_register = fake_read_register,
       .read_registers = fake_read_registers,
@@ -425,12 +429,22 @@ static bool commit_for_test(ikb_sample_cache_t *cache, uint8_t sensor_index,
          marker.delayed_us == IKB_ANALYZER_MARKER_MIN_HIGH_US;
 }
 
+static uint64_t snapshot_clock_us;
+static uint64_t snapshot_now_us(void) { return snapshot_clock_us; }
+
+static bool snapshot_at(ikb_sample_cache_t *cache, uint64_t boundary_us,
+                        ikb_hal_sample_t samples[IKB_SENSOR_COUNT],
+                        const ikb_analyzer_marker_t *marker) {
+  snapshot_clock_us = boundary_us;
+  return ikb_sample_cache_snapshot(cache, snapshot_now_us, samples, marker);
+}
+
 static bool snapshot_for_test(
     ikb_sample_cache_t *cache,
     ikb_hal_sample_t samples[IKB_SENSOR_COUNT]) {
   test_marker_t marker = {0};
   const ikb_analyzer_marker_t interface = test_marker_interface(&marker);
-  return ikb_sample_cache_snapshot(cache, samples, &interface) &&
+  return snapshot_at(cache, 0U, samples, &interface) &&
          !marker.asserted && marker.delay_calls == 1U &&
          marker.delayed_us == IKB_ANALYZER_MARKER_MIN_HIGH_US;
 }
@@ -1353,8 +1367,8 @@ int main(int argc, char **argv) {
                   &boundary_cache, 0U, &boundary_input,
                   &trace_commit_marker_interface, trace_sensor_ready,
                   &marker_trace) &&
-                  ikb_sample_cache_snapshot(
-                      &boundary_cache, boundary_snapshot,
+                  snapshot_at(
+                      &boundary_cache, 0U, boundary_snapshot,
                       &trace_snapshot_marker_interface),
               "cache commit becomes eligible before the aggregate snapshot") ||
       !expect(marker_trace.event_count == 7U &&
@@ -1374,6 +1388,43 @@ int main(int argc, char **argv) {
                   marker_trace.snapshot_fall_followed_copy,
               "D9 fall publishes readiness before D8 cache consumption")) {
     return 1;
+  }
+
+  test_marker_t repeat_marker = {0};
+  const ikb_analyzer_marker_t repeat_interface = test_marker_interface(&repeat_marker);
+  const uint64_t last_eligible = boundary_input.sample_time_us + IKB_REPEAT_AGE_LIMIT_US;
+  if (!expect(snapshot_at(&boundary_cache, last_eligible,
+                                       boundary_snapshot, &repeat_interface) &&
+              boundary_snapshot[0].fresh && boundary_snapshot[0].repeated &&
+              boundary_snapshot[0].sample_time_us == boundary_input.sample_time_us &&
+              !boundary_snapshot[1].fresh,
+              "age limit includes the original conversion, never an empty slot") ||
+      !expect(snapshot_at(&boundary_cache, last_eligible + 1U,
+                                       boundary_snapshot, &repeat_interface) &&
+              !boundary_snapshot[0].fresh && !boundary_snapshot[0].repeated,
+              "one microsecond beyond the limit expires the repeated slot")) {
+    return 1;
+  }
+
+  /* Sweep every microsecond phase of the 32,768 Hz clock and introduce
+   * dispatch lag across a hardware timer rollover. Compare to physical age. */
+  for (uint32_t phase = 0U; phase < 32U; ++phase) {
+    const uint64_t edge = 1000000U + phase;
+    const uint64_t service = edge + 147U;
+    const uint64_t service_tick = service * 32768U / 1000000U;
+    const uint64_t lo = ikb_edge_time_lower_us(service_tick * 1000000U / 32768U,
+                                               UINT32_MAX - 100U, 46U);
+    for (uint32_t age = 9900U; age <= 10001U; ++age) {
+      const uint64_t cut_tick = (edge + age) * 32768U / 1000000U;
+      const uint64_t hi = ((cut_tick + 1U) * 1000000U + 32767U) / 32768U;
+      boundary_cache.latest[0].sample_time_us = lo;
+      if (!expect(snapshot_at(&boundary_cache, hi, boundary_snapshot, &repeat_interface) &&
+                      (age <= IKB_REPEAT_AGE_LIMIT_US || !boundary_snapshot[0].repeated) &&
+                      (age != 9900U || boundary_snapshot[0].repeated),
+                  "physical repeat cutoff includes tick phase and interrupt latency")) {
+        return 1;
+      }
+    }
   }
 
   ikb_sample_cache_t commit_assertion_failure_cache;
@@ -1458,8 +1509,8 @@ int main(int argc, char **argv) {
       failing_marker_interface(&marker_assertion_failure);
   if (!expect(commit_for_test(&marker_failure_cache, 0U,
                               &boundary_input) &&
-                  !ikb_sample_cache_snapshot(
-                      &marker_failure_cache, marker_failure_snapshot,
+                  !snapshot_at(
+                      &marker_failure_cache, 0U, marker_failure_snapshot,
                       &marker_assertion_failure_interface),
               "failed marker assertion rejects the snapshot") ||
       !expect(marker_assertion_failure.calls == 2U &&
@@ -1476,8 +1527,8 @@ int main(int argc, char **argv) {
   };
   const ikb_analyzer_marker_t marker_deassertion_failure_interface =
       failing_marker_interface(&marker_deassertion_failure);
-  if (!expect(!ikb_sample_cache_snapshot(
-                  &marker_failure_cache, marker_failure_snapshot,
+  if (!expect(!snapshot_at(
+                  &marker_failure_cache, 0U, marker_failure_snapshot,
                   &marker_deassertion_failure_interface),
               "failed marker deassertion rejects the completed snapshot") ||
       !expect(marker_deassertion_failure.calls == 2U &&
@@ -1590,7 +1641,7 @@ int main(int argc, char **argv) {
       return 1;
     }
   }
-  if (!expect(fake_bus.delayed_us == 20U,
+  if (!expect(fake_bus.delayed_us == IKB_MUX_SETTLE_US * fake_bus.channel_count + 20U,
               "a bounded status poll waits for a coherent gyro/accel burst")) {
     return 1;
   }
@@ -1606,7 +1657,7 @@ int main(int argc, char **argv) {
               "data-ready timeout remains readable fault evidence") ||
       !expect(!timeout_sample.fresh && timeout_sample.acquisition_overrun,
               "data-ready timeout is never emitted as a mixed-age sample") ||
-      !expect(fake_bus.delayed_us == 210U,
+      !expect(fake_bus.delayed_us == IKB_MUX_SETTLE_US * fake_bus.channel_count + 210U,
               "data-ready coherence wait is bounded to 190 us")) {
     return 1;
   }

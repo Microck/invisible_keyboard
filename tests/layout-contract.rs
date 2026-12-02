@@ -9,47 +9,48 @@ use invisible_keyboard::layout::{
 use invisible_keyboard::manifest::{format_sha256, sha256};
 
 const EXPECTED_CORE28_LAYOUT_MANIFEST: &str = concat!(
-    "schema|invisible-keyboard-layout-manifest-v1\n",
-    "layout-id|invisible-keyboard-core28-v1\n",
-    "ordinal|row|column|hand|finger|slot|label|state|output\n",
+    "schema|invisible-keyboard-layout-manifest-v2\n",
+    "layout-id|invisible-keyboard-core28-v2\n",
+    "pitch-um|19050\n",
+    "ordinal|row|x-quarters-from-Q|hand|finger|slot|label|state|output\n",
     "00|0|0|left|pinky|0|Q|enabled|Q\n",
-    "01|1|0|left|pinky|1|A|enabled|A\n",
-    "02|2|0|left|pinky|2|Z|enabled|Z\n",
-    "03|0|1|left|ring|0|W|enabled|W\n",
-    "04|1|1|left|ring|1|S|enabled|S\n",
-    "05|2|1|left|ring|2|X|enabled|X\n",
-    "06|0|2|left|middle|0|E|enabled|E\n",
-    "07|1|2|left|middle|1|D|enabled|D\n",
-    "08|2|2|left|middle|2|C|enabled|C\n",
-    "09|0|3|left|index|0|R|enabled|R\n",
-    "10|1|3|left|index|1|F|enabled|F\n",
-    "11|2|3|left|index|2|V|enabled|V\n",
-    "12|0|4|left|index|3|T|enabled|T\n",
-    "13|1|4|left|index|4|G|enabled|G\n",
-    "14|2|4|left|index|5|B|enabled|B\n",
-    "15|3|3|left|thumb|0|left-outer-thumb|reserved|none\n",
-    "16|3|4|left|thumb|1|Backspace|enabled|Backspace\n",
-    "17|0|7|right|index|0|U|enabled|U\n",
-    "18|1|7|right|index|1|J|enabled|J\n",
-    "19|2|7|right|index|2|M|enabled|M\n",
-    "20|0|6|right|index|3|Y|enabled|Y\n",
-    "21|1|6|right|index|4|H|enabled|H\n",
-    "22|2|6|right|index|5|N|enabled|N\n",
-    "23|0|8|right|middle|0|I|enabled|I\n",
-    "24|1|8|right|middle|1|K|enabled|K\n",
-    "25|2|8|right|middle|2|comma|reserved|none\n",
-    "26|0|9|right|ring|0|O|enabled|O\n",
-    "27|1|9|right|ring|1|L|enabled|L\n",
-    "28|2|9|right|ring|2|period|reserved|none\n",
-    "29|0|10|right|pinky|0|P|enabled|P\n",
-    "30|1|10|right|pinky|1|semicolon|reserved|none\n",
-    "31|2|10|right|pinky|2|slash|reserved|none\n",
-    "32|3|7|right|thumb|0|right-outer-thumb|reserved|none\n",
-    "33|3|6|right|thumb|1|Space|enabled|Space\n",
+    "01|1|1|left|pinky|1|A|enabled|A\n",
+    "02|2|3|left|pinky|2|Z|enabled|Z\n",
+    "03|0|4|left|ring|0|W|enabled|W\n",
+    "04|1|5|left|ring|1|S|enabled|S\n",
+    "05|2|7|left|ring|2|X|enabled|X\n",
+    "06|0|8|left|middle|0|E|enabled|E\n",
+    "07|1|9|left|middle|1|D|enabled|D\n",
+    "08|2|11|left|middle|2|C|enabled|C\n",
+    "09|0|12|left|index|0|R|enabled|R\n",
+    "10|1|13|left|index|1|F|enabled|F\n",
+    "11|2|15|left|index|2|V|enabled|V\n",
+    "12|0|16|left|index|3|T|enabled|T\n",
+    "13|1|17|left|index|4|G|enabled|G\n",
+    "14|2|19|left|index|5|B|enabled|B\n",
+    "15|3|11|left|thumb|0|left-outer-thumb|reserved|none\n",
+    "16|3|15|left|thumb|1|Backspace|enabled|Backspace\n",
+    "17|0|24|right|index|0|U|enabled|U\n",
+    "18|1|25|right|index|1|J|enabled|J\n",
+    "19|2|27|right|index|2|M|enabled|M\n",
+    "20|0|20|right|index|3|Y|enabled|Y\n",
+    "21|1|21|right|index|4|H|enabled|H\n",
+    "22|2|23|right|index|5|N|enabled|N\n",
+    "23|0|28|right|middle|0|I|enabled|I\n",
+    "24|1|29|right|middle|1|K|enabled|K\n",
+    "25|2|31|right|middle|2|comma|reserved|none\n",
+    "26|0|32|right|ring|0|O|enabled|O\n",
+    "27|1|33|right|ring|1|L|enabled|L\n",
+    "28|2|35|right|ring|2|period|reserved|none\n",
+    "29|0|36|right|pinky|0|P|enabled|P\n",
+    "30|1|37|right|pinky|1|semicolon|reserved|none\n",
+    "31|2|39|right|pinky|2|slash|reserved|none\n",
+    "32|3|27|right|thumb|0|right-outer-thumb|reserved|none\n",
+    "33|3|23|right|thumb|1|Space|enabled|Space\n",
 );
 
 const EXPECTED_CORE28_LAYOUT_SHA256: &str =
-    "a12422c46b738850bdf2535f5a8993f1e7867b63357f5ab68dada804153902a5";
+    "a8556097b4b67e0d99a51eb1311499ee6472f4be3ad117faeda3ca70246abd9f";
 
 #[test]
 fn physical_layout_has_34_unique_positions() {
@@ -64,7 +65,7 @@ fn physical_layout_has_34_unique_positions() {
     assert_eq!(
         slots
             .iter()
-            .map(|slot| (slot.display_row, slot.display_column))
+            .map(|slot| (slot.row, slot.x_quarters))
             .collect::<HashSet<_>>()
             .len(),
         PHYSICAL_POSITION_COUNT
@@ -81,16 +82,16 @@ fn canonical_manifest_freezes_exact_core28_on_34_mapping() {
 
     assert_eq!(
         CORE28_LAYOUT_MANIFEST_SCHEMA,
-        "invisible-keyboard-layout-manifest-v1"
+        "invisible-keyboard-layout-manifest-v2"
     );
-    assert_eq!(CORE28_LAYOUT_ID, "invisible-keyboard-core28-v1");
+    assert_eq!(CORE28_LAYOUT_ID, "invisible-keyboard-core28-v2");
     assert_eq!(manifest, EXPECTED_CORE28_LAYOUT_MANIFEST.as_bytes());
     assert_eq!(
         format_sha256(&sha256(&manifest)),
         EXPECTED_CORE28_LAYOUT_SHA256
     );
     assert!(manifest.is_ascii());
-    assert_eq!(manifest.iter().filter(|byte| **byte == b'\n').count(), 37);
+    assert_eq!(manifest.iter().filter(|byte| **byte == b'\n').count(), 38);
 }
 
 #[test]
@@ -168,8 +169,8 @@ fn reserved_positions_are_exact_and_explicit() {
                 slot.position.hand,
                 slot.position.finger,
                 slot.position.slot,
-                slot.display_row,
-                slot.display_column,
+                slot.row,
+                slot.x_quarters,
             )
         })
         .collect::<Vec<_>>();
@@ -177,12 +178,12 @@ fn reserved_positions_are_exact_and_explicit() {
     assert_eq!(
         reserved,
         vec![
-            ("left-outer-thumb", Hand::Left, Finger::Thumb, 0, 3, 3),
-            ("comma", Hand::Right, Finger::Middle, 2, 2, 8),
-            ("period", Hand::Right, Finger::Ring, 2, 2, 9),
-            ("semicolon", Hand::Right, Finger::Pinky, 1, 1, 10),
-            ("slash", Hand::Right, Finger::Pinky, 2, 2, 10),
-            ("right-outer-thumb", Hand::Right, Finger::Thumb, 0, 3, 7),
+            ("left-outer-thumb", Hand::Left, Finger::Thumb, 0, 3, 11),
+            ("comma", Hand::Right, Finger::Middle, 2, 2, 31),
+            ("period", Hand::Right, Finger::Ring, 2, 2, 35),
+            ("semicolon", Hand::Right, Finger::Pinky, 1, 1, 37),
+            ("slash", Hand::Right, Finger::Pinky, 2, 2, 39),
+            ("right-outer-thumb", Hand::Right, Finger::Thumb, 0, 3, 27),
         ]
     );
 }

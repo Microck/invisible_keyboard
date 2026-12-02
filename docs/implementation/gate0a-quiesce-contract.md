@@ -178,7 +178,7 @@ critical section.
 After a valid request, normal scheduled 200 Hz aggregates continue until one
 aggregate satisfies all of these conditions atomically:
 
-- all six cache slots contain fresh committed samples;
+- all six cache slots contain new, clean commits. Ordinary-frame repeats never authorize the terminal cut;
 - no cache or acquisition fault is latched;
 - every sensor admission state is `Idle`;
 - no work is unsubmitted, queued, running, committing, or holding D9 high;

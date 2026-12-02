@@ -25,13 +25,22 @@ enum {
 };
 
 static bool bus_is_valid(const ikb_sensor_bus_t *bus) {
-  return bus != NULL && bus->select_channel != NULL &&
+  return bus != NULL && bus->write_mux != NULL && bus->read_mux != NULL &&
          bus->write_register != NULL && bus->read_register != NULL &&
          bus->read_registers != NULL && bus->delay_us != NULL;
 }
 
-static bool shutdown_bus_is_valid(const ikb_sensor_bus_t *bus) {
-  return bus_is_valid(bus) && bus->deselect_all != NULL;
+static bool set_mux_mask(const ikb_sensor_bus_t *bus, uint8_t mask) {
+  if (!bus->write_mux(bus->context, mask)) {
+    return false;
+  }
+  bus->delay_us(bus->context, IKB_MUX_SETTLE_US);
+  uint8_t readback = 0U;
+  return bus->read_mux(bus->context, &readback) && readback == mask;
+}
+
+static bool select_channel(const ikb_sensor_bus_t *bus, uint8_t channel) {
+  return set_mux_mask(bus, (uint8_t)(1U << channel));
 }
 
 static bool write_and_readback(const ikb_sensor_bus_t *bus,
@@ -45,7 +54,7 @@ static bool write_and_readback(const ikb_sensor_bus_t *bus,
 static bool initialize_sensor(const ikb_sensor_bus_t *bus,
                               uint8_t sensor_index) {
   uint8_t value = 0U;
-  if (!bus->select_channel(bus->context, sensor_index) ||
+  if (!select_channel(bus, sensor_index) ||
       !bus->write_register(bus->context, LSM6DS3TR_C_CTRL3_C,
                            LSM6DS3TR_C_SW_RESET)) {
     return false;
@@ -87,6 +96,14 @@ static bool initialize_sensor(const ikb_sensor_bus_t *bus,
                             0U);
 }
 
+uint64_t ikb_edge_time_lower_us(uint64_t uptime_floor_us, uint32_t edge,
+                                uint32_t service) {
+  /* Unsigned subtraction spans rollover. One microsecond covers the
+   * unknown phase of the two hardware captures within their timer ticks. */
+  const uint64_t latency_upper_us = (uint64_t)(service - edge) + 1U;
+  return uptime_floor_us > latency_upper_us ? uptime_floor_us - latency_upper_us : 0U;
+}
+
 bool ikb_sensor_bank_initialize(const ikb_sensor_bus_t *bus) {
   if (!bus_is_valid(bus)) {
     return false;
@@ -104,7 +121,7 @@ bool ikb_sensor_bank_arm(const ikb_sensor_bus_t *bus) {
     return false;
   }
   for (uint8_t sensor = 0U; sensor < IKB_SENSOR_COUNT; ++sensor) {
-    if (!bus->select_channel(bus->context, sensor) ||
+    if (!select_channel(bus, sensor) ||
         !write_and_readback(bus, LSM6DS3TR_C_INT1_CTRL,
                             LSM6DS3TR_C_INT1_XL_DRDY)) {
       return false;
@@ -127,7 +144,7 @@ bool ikb_sensor_bank_read(const ikb_sensor_bus_t *bus, uint8_t sensor_index,
   }
 
   memset(sample, 0, sizeof(*sample));
-  if (!bus->select_channel(bus->context, sensor_index)) {
+  if (!select_channel(bus, sensor_index)) {
     return false;
   }
 
@@ -175,19 +192,19 @@ bool ikb_sensor_bank_read(const ikb_sensor_bus_t *bus, uint8_t sensor_index,
 }
 
 bool ikb_sensor_bank_shutdown(const ikb_sensor_bus_t *bus) {
-  if (!shutdown_bus_is_valid(bus) || !bus->deselect_all(bus->context)) {
+  if (!bus_is_valid(bus) || !set_mux_mask(bus, 0U)) {
     return false;
   }
 
   for (uint8_t sensor = 0U; sensor < IKB_SENSOR_COUNT; ++sensor) {
-    if (!bus->select_channel(bus->context, sensor) ||
+    if (!select_channel(bus, sensor) ||
         !write_and_readback(bus, LSM6DS3TR_C_INT1_CTRL, 0U) ||
         !write_and_readback(bus, LSM6DS3TR_C_CTRL1_XL, 0U) ||
         !write_and_readback(bus, LSM6DS3TR_C_CTRL2_G, 0U)) {
       return false;
     }
   }
-  return bus->deselect_all(bus->context);
+  return set_mux_mask(bus, 0U);
 }
 
 void ikb_sample_cache_initialize(ikb_sample_cache_t *cache) {
@@ -270,10 +287,10 @@ bool ikb_sample_cache_commit(
 }
 
 bool ikb_sample_cache_snapshot(
-    ikb_sample_cache_t *cache,
+    ikb_sample_cache_t *cache, uint64_t (*snapshot_now_us)(void),
     ikb_hal_sample_t samples[IKB_SENSOR_COUNT],
     const ikb_analyzer_marker_t *snapshot_marker) {
-  if (cache == NULL || samples == NULL ||
+  if (cache == NULL || samples == NULL || snapshot_now_us == NULL ||
       !analyzer_marker_is_valid(snapshot_marker)) {
     return false;
   }
@@ -282,13 +299,17 @@ bool ikb_sample_cache_snapshot(
     return false;
   }
 
+  /* D8 rising marks the physical cut. Sample the clock under the same lock. */
+  const uint64_t boundary_time_us = snapshot_now_us();
   for (uint8_t sensor = 0U; sensor < IKB_SENSOR_COUNT; ++sensor) {
-    if (cache->pending[sensor]) {
-      samples[sensor] = cache->latest[sensor];
-      cache->pending[sensor] = false;
-    } else {
-      memset(&samples[sensor], 0, sizeof(samples[sensor]));
+    samples[sensor] = cache->latest[sensor];
+    if (!cache->pending[sensor]) {
+      const uint64_t edge = samples[sensor].sample_time_us;
+      samples[sensor].fresh &= boundary_time_us >= edge &&
+          boundary_time_us - edge <= IKB_REPEAT_AGE_LIMIT_US;
+      samples[sensor].repeated = samples[sensor].fresh;
     }
+    cache->pending[sensor] = false;
     samples[sensor].acquisition_overrun |=
         cache->acquisition_overrun_latched[sensor];
     cache->acquisition_overrun_latched[sensor] = false;

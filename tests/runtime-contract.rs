@@ -5,7 +5,7 @@ use invisible_keyboard::{
         EventState, KeyEvent, OutputAdapter, OutputGateError, OutputReceipt, RecordingOutput,
         ShutdownSignal,
     },
-    pipeline::WINDOW_FRAMES,
+    pipeline::{DECISION_DELAY_FRAMES, WINDOW_FRAMES},
     protocol::{ALL_SENSORS_VALID, SENSOR_COUNT, SensorFrame, SensorReading},
     runtime::{
         LiveRuntime, RuntimeConfigurationError, RuntimeError, RuntimeOutputError,
@@ -632,8 +632,9 @@ fn decoded_frame_runtime_keeps_raw_offsets_and_projects_commit_time() {
             }
         }
         let step = key_step.expect("the stream commits the synthetic A tap");
+        let commit_frame = 32 + u64::from(DECISION_DELAY_FRAMES);
         let commit_time_us =
-            (5_000_000_000 + (1_000_000 + 35 * 5_000 + 1) * slope_ns_per_us) / 1_000;
+            (5_000_000_000 + (1_000_000 + commit_frame * 5_000 + 1) * slope_ns_per_us) / 1_000;
         assert_eq!(step.decision.kind, DecisionKind::Key(KeyUsage::A));
         assert_eq!(step.decision.decision_time_us, commit_time_us);
         assert_eq!(
@@ -710,7 +711,7 @@ fn byte_and_candidate_runtime_paths_preserve_raw_commit_timestamps() {
     assert_eq!(byte_steps, candidate_steps);
     assert_eq!(byte_steps.len(), 1);
     assert_eq!(byte_steps[0].decision.kind, DecisionKind::Key(KeyUsage::A));
-    let commit_time_us = 1_000_000 + 35 * 5_000;
+    let commit_time_us = 1_000_000 + (32 + u64::from(DECISION_DELAY_FRAMES)) * 5_000;
     assert_eq!(byte_steps[0].decision.decision_time_us, commit_time_us);
     assert_eq!(
         bytes_runtime.output().events(),

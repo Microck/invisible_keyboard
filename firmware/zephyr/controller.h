@@ -17,12 +17,13 @@
 #define IKB_ANALYZER_TERMINAL_MARKER_US 150U
 #define IKB_SENSOR_SHUTDOWN_TRANSACTION_COUNT 52U
 
+#define IKB_MUX_SETTLE_US 10U
 #define IKB_TCA9548A_ADDRESS 0x70U
 #define IKB_LSM6DS3TR_C_ADDRESS 0x6aU
 #define IKB_LSM6DS3TR_C_WHO_AM_I 0x6aU
 
-typedef bool (*ikb_select_channel_fn)(void *context, uint8_t channel);
-typedef bool (*ikb_deselect_all_fn)(void *context);
+typedef bool (*ikb_write_mux_fn)(void *context, uint8_t mask);
+typedef bool (*ikb_read_mux_fn)(void *context, uint8_t *mask);
 typedef bool (*ikb_write_register_fn)(void *context, uint8_t register_address,
                                       uint8_t value);
 typedef bool (*ikb_read_register_fn)(void *context, uint8_t register_address,
@@ -34,14 +35,18 @@ typedef void (*ikb_delay_us_fn)(void *context, uint32_t delay_us);
 /* Serial bus boundary shared by Zephyr and the native transcript fixture. */
 typedef struct {
   void *context;
-  ikb_select_channel_fn select_channel;
-  /* Shutdown-only operation. Normal acquisition remains one-hot. */
-  ikb_deselect_all_fn deselect_all;
+  ikb_write_mux_fn write_mux;
+  ikb_read_mux_fn read_mux;
   ikb_write_register_fn write_register;
   ikb_read_register_fn read_register;
   ikb_read_registers_fn read_registers;
   ikb_delay_us_fn delay_us;
 } ikb_sensor_bus_t;
+
+/* Both timer captures use the same free-running 1 MHz counter. Read the
+ * uptime lower bound before capturing the counter at interrupt service. */
+uint64_t ikb_edge_time_lower_us(uint64_t uptime_floor_us, uint32_t edge,
+                                uint32_t service);
 
 /* Configure/read back all six devices, leaving INT1 disabled on every branch. */
 bool ikb_sensor_bank_initialize(const ikb_sensor_bus_t *bus);
@@ -116,14 +121,15 @@ bool ikb_sample_cache_commit(
     ikb_sample_ready_fn publish_ready, void *ready_context);
 
 /*
- * Atomically consume the six cache slots under synchronization supplied by
+ * Atomically snapshot the six cache slots under synchronization supplied by
  * the caller. This call is the aggregate snapshot boundary: conversions
  * stored after it belong to the next 200 Hz aggregate. The mandatory marker
  * rises before the first cache read, stays high for the minimum analyzer
- * interval after the final cache clear, and then falls.
+ * interval after clearing the pending bits, and then falls. A slot without a
+ * new commit retains its previous conversion through the repeat age limit.
  */
 bool ikb_sample_cache_snapshot(
-    ikb_sample_cache_t *cache,
+    ikb_sample_cache_t *cache, uint64_t (*snapshot_now_us)(void),
     ikb_hal_sample_t samples[IKB_SENSOR_COUNT],
     const ikb_analyzer_marker_t *snapshot_marker);
 

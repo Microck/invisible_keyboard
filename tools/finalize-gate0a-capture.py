@@ -623,6 +623,8 @@ def validate_report_hashes(
     trace = report.get("trace")
     if not isinstance(criteria, dict) or not isinstance(trace, dict):
         raise FinalizeError("Gate 0A report criteria and trace must be objects")
+    if criteria.get("repeat_age_operating_limit") not in {"pass", "fail"}:
+        raise FinalizeError("report lacks the measured repeat-age qualification")
     deterministic_quiesce = criteria.get("deterministic_quiesce")
     if deterministic_quiesce not in {"pass", "fail", "inconclusive"}:
         raise FinalizeError("report.criteria.deterministic_quiesce is invalid")
@@ -645,6 +647,21 @@ def validate_report_hashes(
     }
     if not isinstance(metrics, dict) or not required_metrics.issubset(metrics):
         raise FinalizeError("Gate 0A report lacks deterministic quiesce metrics")
+
+    for field in ("repeated_selections", "max_period_plus_commit_latency_ticks"):
+        counters = metrics.get(field)
+        if not isinstance(counters, list) or len(counters) != 6:
+            raise FinalizeError(f"report.trace.metrics.{field} must have one value per sensor")
+        for value in counters:
+            require_int(value, None, field)
+    distributions = metrics.get("period_plus_commit_latency_histogram")
+    if not isinstance(distributions, list) or len(distributions) != 6:
+        raise FinalizeError("missing source period plus latency distributions")
+    for bins in distributions:
+        if not isinstance(bins, list) or len(bins) != 16:
+            raise FinalizeError("invalid source period plus latency histogram")
+        for count in bins:
+            require_int(count, None, "period_plus_commit_latency_histogram")
 
     final_sequence = require_bounded_int(
         metrics["final_sequence"], U32_MAX, "report.trace.metrics.final_sequence"

@@ -1,5 +1,7 @@
 # Gate 0A DSLogic capture stack
 
+The scorer reports six per-sensor maxima in analyzer ticks and 1 ms histograms for source period plus edge-to-commit latency. Each histogram’s last bin includes all values at or above 15 ms. A passing rig stays within the manifest’s repeat age limit on every measured interval. Report repeated selections separately from decimated conversions and acquisition faults. The provisional ±3% ODR and 5 ms inter-sensor skew tests also apply.
+
 Status: capture, recorder supervision, and finalization are implemented. The
 focused hardware-independent contracts have passed in a Crabbox. The complete
 frozen-tree validation report remains the pass authority. Physical preflights

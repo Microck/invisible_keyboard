@@ -86,7 +86,7 @@ acquisition overrun. Firmware must not clamp or wrap it.
 ## Physical identity and boot admission
 
 The pre-capture template uses schema
-`invisible-keyboard-acquisition-template-v4` and an all-zero boot placeholder
+`invisible-keyboard-acquisition-template-v5` and an all-zero boot placeholder
 for each declared hand. The host reads both selected devices until it has one
 valid frame whose:
 
@@ -95,7 +95,7 @@ valid frame whose:
 - boot ID is nonzero and unique for this boot.
 
 Only then does it replace the placeholders and write an
-`invisible-keyboard-acquisition-manifest-v4` locked manifest. Every later frame
+`invisible-keyboard-acquisition-manifest-v5` locked manifest. Every later frame
 must match that exact source, hand, controller hash, and boot ID. A reset or
 cross-connected device is a terminal capture fault, not a new epoch spliced
 into the session.
@@ -111,6 +111,7 @@ silently reuse a model.
 | ---: | --- | --- |
 | 1 | Clock unsynced | The controller's local monotonic epoch regressed or repeated |
 | 2 | Acquisition overrun | A read failed, was stale, missed its deadline, or had an invalid offset |
+| 8 through 13 | REPEAT, one bit per sensor in wire order | The valid slot carries its previously selected conversion |
 
 Bit 0 has no canonical meaning. It and every other unknown bit invalidate a
 frame. The direct-register Rev-A path does not enable the sensor FIFO, so it
@@ -134,9 +135,23 @@ can therefore replace an older reading that no aggregate frame selected. This
 is deliberate latest-sample decimation, nominally 8 readings/s/sensor or
 3.846 percent of produced readings. It does not set acquisition overrun.
 
+When no new commit is eligible, the controller can select the previous conversion
+again through an inclusive age of 10,000 us at D8. It sets the sensor's REPEAT
+bit and retains all six axis values and the original INT1 timestamp. The offset
+is recalculated against the new grid time. An empty slot or an older repeat
+clears validity and sets overrun. Read and admission faults remain visible.
+At 197.6 Hz (5% below typical), expect at least 2.4 repeats/s/sensor on a
+200 Hz grid. Scheduling can produce additional repeats and decimations.
+
+Gate 0A measures each source interval plus the following edge-to-D9-fall
+latency, the age of the preceding conversion when its replacement becomes
+eligible. Report the maximum and histogram over the full capture. Exceeding
+the limit fails qualification. This is a Rev-A operating limit, qualified by
+measurement on the rig. The nominal 208 Hz ODR is typical.
+
 The exact selected pulse timestamp remains in `sample_time_offset_us`.
 Acquisition overrun is reserved for unexpected faults such as a pulse arriving
-while its read is still pending, an I2C failure, no fresh reading at the frame
+while its read is still pending, an I2C failure, no eligible reading at the frame
 boundary, an invalid offset, a missed aggregate deadline, or a failed USB
 slot. The direct-register protocol alone cannot prove that every internal IMU
 conversion produced a captured pulse.
@@ -153,13 +168,13 @@ invalidates the Gate 0A capture; the contract does not invent a shorter timing
 allowance.
 
 At each independent 200 Hz boundary, the aggregate path locks the same cache,
-raises D8, copies and consumes all six latest slots, holds D8 high for at least
+raises D8, copies all six latest slots and clears their pending bits, holds D8 high for at least
 2 us, lowers D8, and unlocks. D8 rising is the aggregate eligibility boundary.
 The copied six-sample array is immutable during frame encoding. Gate 0A must
 therefore select, for each sensor, the newest successfully committed eligible
 read before that D8 rise. Every observed read is classified exactly once as
-selected or deliberately decimated; stale, reused, after-boundary, ambiguous,
-or unclassified selections fail.
+selected as new or deliberately decimated. Later repeat selections of that read
+have their own counters. Unflagged reuse fails.
 
 Before sensor I/O or interrupt enable, firmware emits `D8 high >=20 us, both
 low >=20 us, D9 high >=20 us, both low >=20 us`. The analyzer must be armed
@@ -403,20 +418,27 @@ requires a fresh per-process no-movement confirmation. If either wearable
 moved, collect fresh held-out evidence before confirming because this protocol
 cannot detect removal, movement, or loosening.
 
+The physical repeat deadline uses an upper bound on the time from the INT1
+rising edge to the D8 cut. The board latches each input edge in hardware.
+Interrupt dispatch delay and the phase of the 32,768 Hz uptime tick count
+against the available repeat interval.
+
 Expected latest-sample decimation is not an acquisition flag and does not
 disarm the runtime. For each controller, both the raw aggregate timestamp and
 every valid sensor's raw sample timestamp (aggregate device time plus its
-sample-time offset) must strictly advance across frames, capture stages, and
-computation-monitor handoffs, even at the permitted skew boundary. Repeated
-aggregate or sensor timestamps, missing fresh samples, or any unclassified
-read remain faults.
+sample-time offset) must advance across frames, capture stages and monitor handoffs, except that a
+flagged sensor repeats its preceding edge time and axis values. Gate 0 also requires strictly advancing aggregate time when all six conversions repeat.
+Across a missing host frame, the analyzer identifies which physical conversion
+the repeat selected. The software scorer checks that time did not go backwards.
+A decoder window includes this observation because it is the latest measurement available
+at the boundary. Its elapsed source time and change in axis values are zero.
 
 Offline calibration matching, keyboard prechecks, fitting, held-out validation,
 contact-rule derivation, and independently derived neutral evidence admit the
 complete raw stream per hand after identity canonicalization, before selecting
 truth or neutral intervals or mapping timestamps. Admission checks acquisition
-quality, wrapping sequence continuity, and strictly increasing raw aggregate
-and sensor times, including frames outside every selected interval. A canonical
+quality, wrapping sequence continuity, and continuity of raw aggregate
+and sensor times under the repeat rule, including frames outside every selected interval. A canonical
 clock fit alone does not establish raw sample integrity. Source errors identify
 the offending record and hand; invalid timing cannot reach neutral threshold
 construction or decoding.
@@ -450,3 +472,5 @@ There is no installed compatibility base. A byte-layout change replaces this
 protocol, updates Rust and C conformance together, and keeps one canonical
 parser. IKS3 is the only session container. Do not add an IKS2 reader, legacy
 fallback, or side channel.
+
+Use the verifier at commit `2780baef` for archived v4 manifests and v2 validation reports produced before the repeat contract. For interim v4 manifests and v2 reports that already include the repeat fields, use `3fe183d6`. The current verifier expects manifest v5 and validation report v3. Each IKS3 header binds the original manifest bytes.

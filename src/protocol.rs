@@ -28,7 +28,10 @@ pub const FLAG_CLOCK_UNSYNCED: u32 = 1 << 1;
 /// Acquisition exceeded its scheduled frame period.
 pub const FLAG_ACQUISITION_OVERRUN: u32 = 1 << 2;
 
-const KNOWN_FLAGS: u32 = FLAG_CLOCK_UNSYNCED | FLAG_ACQUISITION_OVERRUN;
+pub const REPEAT_AGE_LIMIT_US: u32 = include!("../firmware/repeat-age-limit-us.inc");
+pub const REPEAT_SHIFT: u32 = 8;
+pub const REPEAT_FLAGS: u32 = (ALL_SENSORS_VALID as u32) << REPEAT_SHIFT;
+const KNOWN_FLAGS: u32 = FLAG_CLOCK_UNSYNCED | FLAG_ACQUISITION_OVERRUN | REPEAT_FLAGS;
 pub(crate) const MAGIC: &[u8; 4] = b"IKB2";
 pub(crate) const QUIESCE_REQUEST_MAGIC: &[u8; 4] = b"IKQ2";
 pub(crate) const QUIESCE_RECEIPT_MAGIC: &[u8; 4] = b"IKR2";
@@ -113,6 +116,27 @@ pub struct QuiesceReceipt {
 }
 
 impl SensorFrame {
+    pub fn repeated(&self, sensor: usize) -> bool {
+        self.flags & (1 << (REPEAT_SHIFT as usize + sensor)) != 0
+    }
+
+    pub fn fault_flags(&self) -> u32 {
+        self.flags & !REPEAT_FLAGS
+    }
+
+    fn validate_repeats(&self) -> Result<(), FrameError> {
+        for (index, sensor) in self.sensors.iter().enumerate() {
+            if self.repeated(index)
+                && (self.valid_sensor_mask & (1 << index) == 0
+                    || !(0..=REPEAT_AGE_LIMIT_US as i32)
+                        .contains(&-i32::from(sensor.sample_time_offset_us)))
+            {
+                return Err(FrameError::InvalidRepeat(index));
+            }
+        }
+        Ok(())
+    }
+
     /// Extract the immutable source identity without copying sensor samples.
     #[must_use]
     pub const fn identity(&self) -> FrameIdentity {
@@ -128,7 +152,9 @@ impl SensorFrame {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FrameError {
     /// The transport supplied a record with the wrong exact length.
-    WrongLength { actual: usize },
+    WrongLength {
+        actual: usize,
+    },
     /// The frame does not start with the version 2 magic bytes.
     BadMagic,
     /// The frame version is not the one canonical current version.
@@ -141,17 +167,22 @@ pub enum FrameError {
     InvalidSensorMask(u8),
     /// Flags contain bits that version 2 does not define.
     UnknownFlags(u32),
+    InvalidRepeat(usize),
     /// The controller identity hash is all zero and therefore unauditable.
     MissingControllerIdentity,
     /// The boot identity is all zero and therefore cannot define an epoch.
     MissingBootIdentity,
     /// The stored CRC-32 does not match the preceding 156 bytes.
-    ChecksumMismatch { stored: u32, calculated: u32 },
+    ChecksumMismatch {
+        stored: u32,
+        calculated: u32,
+    },
 }
 
 impl fmt::Display for FrameError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::InvalidRepeat(sensor) => write!(formatter, "invalid repeat for sensor {sensor}"),
             Self::WrongLength { actual } => {
                 write!(
                     formatter,
@@ -261,6 +292,7 @@ impl Error for QuiesceRecordError {}
 /// sensor validity bits, or an all-zero physical identity.
 pub fn encode_frame(frame: &SensorFrame) -> Result<[u8; FRAME_LEN], FrameError> {
     validate_invariants(frame.valid_sensor_mask, frame.flags)?;
+    frame.validate_repeats()?;
     validate_identity(&frame.controller_id_sha256, &frame.boot_id)?;
 
     let mut bytes = [0_u8; FRAME_LEN];
@@ -350,7 +382,7 @@ pub fn decode_frame(bytes: &[u8]) -> Result<SensorFrame, FrameError> {
     }
     debug_assert_eq!(offset, CHECKSUM_OFFSET);
 
-    Ok(SensorFrame {
+    let frame = SensorFrame {
         hand,
         controller_id_sha256,
         boot_id,
@@ -359,7 +391,9 @@ pub fn decode_frame(bytes: &[u8]) -> Result<SensorFrame, FrameError> {
         sequence,
         device_time_us,
         sensors,
-    })
+    };
+    frame.validate_repeats()?;
+    Ok(frame)
 }
 
 /// Encode one exact host-to-controller `IKQ2` request.

@@ -1319,7 +1319,7 @@ impl StreamTracker {
             FrameIntegrityError::Quality(reason) => {
                 // Preserve the neutral API's acquisition-error precedence
                 // when one frame carries both flags and missing sensors.
-                if frame.flags != 0 {
+                if frame.fault_flags() != 0 {
                     return NeutralEvidenceError::AcquisitionFault {
                         record_index,
                         hand: frame.hand,

@@ -34,6 +34,7 @@ fn passing_surface_validation(fingerprint: [u8; 32]) -> ValidationReport {
         confusion.observe(TruthClass::Null, PredictionClass::Null);
     }
     ValidationReport::new(ValidationReportInput {
+        repeats: Default::default(),
         artifact_sha256: fingerprint,
         acquisition_manifest_sha256: hash(0xb5),
         evaluator_version: "surface-evaluator-v1".to_owned(),

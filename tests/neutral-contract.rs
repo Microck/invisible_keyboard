@@ -43,6 +43,7 @@ fn manifest() -> AcquisitionManifest {
         filter_profile: "fixture-raw-v1".to_owned(),
         i2c_bus_hz: 400_000,
         nominal_period_us: 5_000,
+        repeat_age_limit_us: invisible_keyboard::protocol::REPEAT_AGE_LIMIT_US,
         prompt_corpus_sha256: format_sha256(&[0xaa; 32]),
         study_id: "neutral-contract".to_owned(),
         split_id: "fixture".to_owned(),

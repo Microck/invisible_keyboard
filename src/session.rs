@@ -172,6 +172,27 @@ impl TryFrom<u8> for SessionRecordKind {
     }
 }
 
+/// Selections of a previously transmitted conversion in one hand stream.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RepeatEvidence {
+    pub repeated_samples: [u64; crate::protocol::SENSOR_COUNT],
+    pub max_repeat_age_us: u16,
+}
+
+impl RepeatEvidence {
+    pub(crate) fn observe(&mut self, frame: &SensorFrame) {
+        for (sensor, count) in self.repeated_samples.iter_mut().enumerate() {
+            if frame.repeated(sensor) {
+                *count += 1;
+                self.max_repeat_age_us = self
+                    .max_repeat_age_us
+                    .max(frame.sensors[sensor].sample_time_offset_us.unsigned_abs());
+            }
+        }
+    }
+}
+
 /// Per-hand facts derived from the recorded stream in receive order.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct HandStreamSummary {
@@ -185,6 +206,7 @@ pub struct HandStreamSummary {
     pub invalid_sensor_readings: u64,
     pub clock_unsynced: u64,
     pub acquisition_overruns: u64,
+    pub repeats: RepeatEvidence,
     pub first_sequence: Option<u32>,
     pub last_in_order_sequence: Option<u32>,
 }
@@ -351,7 +373,7 @@ impl HandTracker {
 
         if self
             .previous_device_time_us
-            .is_some_and(|previous| frame.device_time_us < previous)
+            .is_some_and(|previous| frame.device_time_us <= previous)
         {
             summary.device_time_regressions += 1;
         }
@@ -369,6 +391,7 @@ impl HandTracker {
             summary.frames_with_invalid_sensors += 1;
             summary.invalid_sensor_readings += u64::from(invalid_mask.count_ones());
         }
+        summary.repeats.observe(frame);
         if frame.flags & FLAG_CLOCK_UNSYNCED != 0 {
             summary.clock_unsynced += 1;
         }
@@ -1139,9 +1162,7 @@ impl Gate0aTerminalTracker {
 
 /// Write the fixed two-hand reference session used for file and replay tests.
 ///
-/// The manifest hash is SHA-256 of the ASCII fixture identity
-/// `invisible-keyboard-core28-v1`. This fixture exercises the container and
-/// transport contracts; it contains no model of physical motion.
+/// The caller supplies the manifest digest for this container and transport fixture.
 ///
 /// # Errors
 ///

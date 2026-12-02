@@ -83,6 +83,7 @@ pub enum CalibratedRuntimeFault {
 pub struct CalibratedReplayReport {
     pub total_records: u64,
     pub decoded_frames: u64,
+    pub repeats: [crate::session::RepeatEvidence; 2],
     pub left_frames: u64,
     pub right_frames: u64,
     pub invalid_candidates: u64,
@@ -182,6 +183,7 @@ impl ReplayAccumulator {
             report: CalibratedReplayReport {
                 total_records: 0,
                 decoded_frames: 0,
+                repeats: Default::default(),
                 left_frames: 0,
                 right_frames: 0,
                 invalid_candidates: 0,
@@ -580,6 +582,7 @@ fn schedule_record<E>(
     }
     accumulator.receipt_delta_samples.push(receipt_delta_ns);
     accumulator.report.decoded_frames += 1;
+    accumulator.report.repeats[frame.hand as usize].observe(&frame);
     match frame.hand {
         Hand::Left => accumulator.report.left_frames += 1,
         Hand::Right => accumulator.report.right_frames += 1,

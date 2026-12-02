@@ -91,3 +91,13 @@
 	tx-fifo-size = <324>;
 	rx-fifo-size = <128>;
 };
+
+
+/* Reserve high-accuracy GPIOTE events for the six INT1 timer captures. */
+&gpio0 {
+    sense-edge-mask = <0>;
+};
+
+&gpio1 {
+    sense-edge-mask = <0>;
+};

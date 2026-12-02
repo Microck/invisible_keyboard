@@ -49,8 +49,8 @@ fn manifest() -> AcquisitionManifest {
         })
         .collect();
     let bytes = serde_json::to_vec(&serde_json::json!({
-        "schema": "invisible-keyboard-acquisition-manifest-v4",
-        "layout_id": "invisible-keyboard-core28-v1", "protocol_version": 2,
+        "schema": "invisible-keyboard-acquisition-manifest-v5",
+        "layout_id": "invisible-keyboard-core28-v2", "protocol_version": 2,
         "hands": [{"hand":"left", "controller_id":"pilot-left-001",
             "boot_id":"11111111111111111111111111111111", "sensors": sensors}],
         "controller_board":"Seeed XIAO nRF52840 Plus SKU 102010672",
@@ -58,6 +58,7 @@ fn manifest() -> AcquisitionManifest {
         "sensor_model":"LSM6DS3TR-C", "sensors_per_hand":6, "sensor_odr_hz":208,
         "accelerometer_range_g":4, "gyroscope_range_dps":1000,
         "filter_profile":"gate0-raw-v1", "i2c_bus_hz":400000, "nominal_period_us":PERIOD,
+        "repeat_age_limit_us": invisible_keyboard::protocol::REPEAT_AGE_LIMIT_US,
         "prompt_corpus_sha256": format_sha256(&[0x41;32]),
         "study_id":"pilot-contract", "split_id":"engineering-only",
         "participant_alias":"pilot-contract-person", "consent_record":"synthetic-test",

@@ -12,7 +12,7 @@ use crate::{
     manifest::{format_sha256, parse_sha256, sha256},
 };
 
-pub const VALIDATION_REPORT_SCHEMA: &str = "invisible-keyboard-validation-report-v2";
+pub const VALIDATION_REPORT_SCHEMA: &str = "invisible-keyboard-validation-report-v3";
 pub const TRUTH_CLASS_COUNT: usize = PHYSICAL_POSITION_COUNT + 1;
 pub const PREDICTION_CLASS_COUNT: usize = 29;
 pub const NULL_PREDICTION_COLUMN: usize = PREDICTION_CLASS_COUNT - 1;
@@ -169,6 +169,7 @@ pub struct ValidationReportInput {
     pub session_sha256: Vec<[u8; 32]>,
     pub evidence_sha256: Vec<[u8; 32]>,
     pub block_ids: Vec<u32>,
+    pub repeats: [crate::session::RepeatEvidence; 2],
     pub confusion: ValidationMatrix,
     pub ordinary_motion_exposure_ms: u64,
     pub key_state_neutral: bool,
@@ -185,6 +186,7 @@ pub struct ValidationReport {
     pub session_sha256: Vec<String>,
     pub evidence_sha256: Vec<String>,
     pub block_ids: Vec<u32>,
+    pub repeats: [crate::session::RepeatEvidence; 2],
     pub confusion: ValidationMatrix,
     pub ordinary_motion_exposure_ms: u64,
     pub key_state_neutral: bool,
@@ -203,6 +205,7 @@ impl ValidationReport {
             session_sha256: input.session_sha256.iter().map(format_sha256).collect(),
             evidence_sha256: input.evidence_sha256.iter().map(format_sha256).collect(),
             block_ids: input.block_ids,
+            repeats: input.repeats,
             confusion: input.confusion,
             ordinary_motion_exposure_ms: input.ordinary_motion_exposure_ms,
             key_state_neutral: input.key_state_neutral,
@@ -226,6 +229,13 @@ impl ValidationReport {
     pub fn validate_structure(&self) -> Result<(), ValidationReportError> {
         if self.schema != VALIDATION_REPORT_SCHEMA {
             return Err(ValidationReportError::InvalidSchema);
+        }
+        if self.repeats.iter().any(|hand| {
+            u32::from(hand.max_repeat_age_us) > crate::protocol::REPEAT_AGE_LIMIT_US
+                || (hand.repeated_samples == [0; crate::protocol::SENSOR_COUNT]
+                    && hand.max_repeat_age_us != 0)
+        }) {
+            return Err(ValidationReportError::InvalidRepeatEvidence);
         }
         require_hash(&self.artifact_sha256, "artifact_sha256")?;
         require_hash(
@@ -382,6 +392,7 @@ pub enum ValidationReportError {
     Serialization(String),
     InvalidSchema,
     InvalidSha256(&'static str),
+    InvalidRepeatEvidence,
     MissingEvaluatorVersion,
     MissingSessions,
     DuplicateSession,
@@ -409,6 +420,7 @@ impl fmt::Display for ValidationReportError {
             Self::InvalidSha256(field) => {
                 write!(formatter, "validation field {field} is not SHA-256")
             }
+            Self::InvalidRepeatEvidence => formatter.write_str("invalid repeat age evidence"),
             Self::MissingEvaluatorVersion => {
                 formatter.write_str("validation evaluator version is empty")
             }

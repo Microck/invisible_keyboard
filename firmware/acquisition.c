@@ -93,6 +93,9 @@ bool ikb_acquire_frame(ikb_acquisition_state_t *state,
       continue;
     }
 
+    if (sample.repeated) {
+      frame->flags |= 1UL << (IKB_REPEAT_SHIFT + sensor);
+    }
     frame->sensors[sensor] = sample.reading;
     frame->sensors[sensor].sample_time_offset_us = offset_us;
     frame->valid_sensor_mask |= (uint8_t)(1U << sensor);

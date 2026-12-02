@@ -64,6 +64,8 @@ enum StartupMutation {
 
 #[derive(Clone, Debug, Default)]
 struct Scenario {
+    repeated_cut: Option<u32>,
+    frozen_clock: bool,
     missing_boot_anchor: bool,
     short_boot_marker: bool,
     startup_mutation: Option<StartupMutation>,
@@ -664,6 +666,7 @@ fn manifest() -> AcquisitionManifest {
         filter_profile: "gate0-filter".to_owned(),
         i2c_bus_hz: profile.i2c_bus_hz,
         nominal_period_us: profile.nominal_period_us,
+        repeat_age_limit_us: invisible_keyboard::protocol::REPEAT_AGE_LIMIT_US,
         prompt_corpus_sha256: "aa".repeat(32),
         study_id: "gate0-study".to_owned(),
         split_id: "gate0-split".to_owned(),
@@ -723,6 +726,7 @@ fn finalized_session(
     sequences: &[u32],
     wrong_payload: bool,
     first_offsets: Option<[i16; SENSOR_COUNT]>,
+    scenario: &Scenario,
 ) -> FinalizedSession {
     let header = SessionHeader {
         nominal_period_us: manifest.nominal_period_us,
@@ -745,6 +749,18 @@ fn finalized_session(
             for (sensor, offset) in frame.sensors.iter_mut().zip(offsets) {
                 sensor.sample_time_offset_us =
                     i16::try_from(i128::from(offset) + phase_change_us).unwrap();
+            }
+        }
+        if Some(sequence) == scenario.repeated_cut {
+            let previous = self::frame(manifest, sequence - 1);
+            frame.sensors = previous.sensors;
+            frame.flags = 0x3f00;
+            if scenario.frozen_clock {
+                frame.device_time_us = previous.device_time_us;
+            } else {
+                for sensor in &mut frame.sensors {
+                    sensor.sample_time_offset_us -= 5000;
+                }
             }
         }
         if wrong_payload && sequence == 1 {
@@ -865,7 +881,9 @@ fn build_waveform(scenario: &Scenario, final_sequence: u32) -> Waveform {
     let first_frame_tick = wave.next_tick();
     for sequence in 0..=final_sequence {
         if sequence > 0 && !scenario.arm_int1_before_stop {
-            let elapsed = if scenario.jitter_average_hides_outliers {
+            let elapsed = if scenario.repeated_cut.is_some() {
+                u64::from(sequence) * 10_000
+            } else if scenario.jitter_average_hides_outliers {
                 match sequence {
                     1 => 9_000,
                     2 => 2 * NOMINAL_EDGE_INTERVAL_TICKS,
@@ -879,6 +897,11 @@ fn build_waveform(scenario: &Scenario, final_sequence: u32) -> Waveform {
             let elapsed =
                 elapsed + u64::from(scenario.pre_snapshot_decimation) * NOMINAL_EDGE_INTERVAL_TICKS;
             wave.hold_until(first_frame_tick + elapsed);
+        }
+        if Some(sequence) == scenario.repeated_cut {
+            wave.hold_until(wave.first_snapshot_tick.unwrap() + u64::from(sequence) * 10_000);
+            wave.pulse(D8_MASK, NORMAL_MARKER_TICKS);
+            continue;
         }
         for sensor_index in 0..SENSOR_COUNT {
             if scenario.missing_int1 && sequence == 0 && sensor_index == 0 {
@@ -1030,6 +1053,7 @@ fn write_fixture(
         session_sequences,
         wrong_session_payload,
         first_offsets,
+        scenario,
     );
     let words = &wave.words;
     let raw_bytes = words
@@ -1623,6 +1647,41 @@ fn raw_waveform_derives_every_read_and_links_host_frames() {
     );
     assert_eq!(report.criteria().logic_analyzer_timing, Gate0Status::Fail);
     assert_eq!(report.trace(), &evidence);
+}
+
+#[test]
+fn aggregate_clock_must_advance_even_when_all_conversions_repeat() {
+    let fixture = write_fixture(
+        &Scenario {
+            repeated_cut: Some(1),
+            frozen_clock: true,
+            ..Scenario::default()
+        },
+        &[0, 1, 2],
+        false,
+    );
+    let evidence = fixture.reduce().unwrap();
+    let report = score_gate0a(&fixture.manifest, &fixture.session, &evidence).unwrap();
+    assert_eq!(report.criteria().timestamp_continuity, Gate0Status::Fail);
+    assert_eq!(report.metrics().device_time_regressions, 1);
+    assert_eq!(report.metrics().valid_frames, 2);
+}
+
+#[test]
+fn repeated_cut_after_a_lost_snapshot_can_select_an_unseen_conversion() {
+    let fixture = write_fixture(
+        &Scenario {
+            repeated_cut: Some(2),
+            ..Scenario::default()
+        },
+        &[0, 2, 3],
+        false,
+    );
+    let evidence = fixture.reduce().unwrap();
+    let report = score_gate0a(&fixture.manifest, &fixture.session, &evidence).unwrap();
+    assert_eq!(evidence.metrics().host_dropped_snapshots, 1);
+    assert_eq!(report.metrics().valid_frames, 3);
+    assert_eq!(report.criteria().timestamp_continuity, Gate0Status::Pass);
 }
 
 #[test]

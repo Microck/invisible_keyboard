@@ -222,13 +222,23 @@ bool ikb_encode_frame(const ikb_sensor_frame_t *frame, uint8_t *output,
     return false;
   }
   if ((frame->valid_sensor_mask & (uint8_t)~IKB_ALL_SENSORS_VALID) != 0U ||
-      (frame->flags & ~IKB_KNOWN_FLAGS) != 0U) {
+      (frame->flags & ~IKB_KNOWN_FLAGS) != 0U ||
+      (((frame->flags & IKB_REPEAT_FLAGS) >> IKB_REPEAT_SHIFT) &
+          ~frame->valid_sensor_mask) != 0U) {
     return false;
   }
   if (!ikb_has_nonzero_byte(frame->controller_id_sha256,
                             sizeof(frame->controller_id_sha256)) ||
       !ikb_has_nonzero_byte(frame->boot_id, sizeof(frame->boot_id))) {
     return false;
+  }
+
+  for (uint8_t sensor = 0; sensor < IKB_SENSOR_COUNT; ++sensor) {
+    const int32_t age = -(int32_t)frame->sensors[sensor].sample_time_offset_us;
+    if ((frame->flags & (1UL << (IKB_REPEAT_SHIFT + sensor))) != 0U &&
+        (age < 0 || age > IKB_REPEAT_AGE_LIMIT_US)) {
+      return false;
+    }
   }
 
   memcpy(output, IKB_FRAME_MAGIC, sizeof(IKB_FRAME_MAGIC));

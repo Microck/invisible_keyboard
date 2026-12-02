@@ -32,10 +32,10 @@ contracts.
 ### Required product
 
 The first product is a personal, calibrated wearable that lets a user enter
-text by tapping an ordinary rigid surface with Core-28 enabled on a 34-position
-physical grid. The letter rows resemble split US QWERTY, but the project defines
-`B` as left-index, Backspace as left-thumb, and Space as right-thumb input. The
-two outer-thumb positions remain reserved.
+text on an ordinary rigid surface. Its 34 targets follow the stagger of a US
+ANSI keyboard. B belongs to the left index, Backspace to the left thumb, and
+Space to the right thumb. The four punctuation targets and two outer thumb
+targets produce no output.
 
 The first implementation must satisfy all of these constraints:
 
@@ -182,19 +182,36 @@ complete logical character mapping for these 34 positions. It references a
 LapCal's 34 positions mean a particular set of letters or control keys would be
 an inference, not a recovered fact.
 
-## Core-28 on the canonical 34-position physical grid
+## Core-28 physical layout
 
-This project supplies the logical mapping that the reference lacks. It keeps a
-US-QWERTY-shaped letter grid, then explicitly defines the otherwise ambiguous
-`B` and thumb ownership. These meanings are project-authored; LapCal establishes
-only the 34-slot topology and packed ordering.
+The letter and punctuation centers follow the full-size US ANSI arrangement.
+One pitch is 19.05 mm (0.75 inch) horizontally and vertically. Measured from
+Q, A starts 0.25 pitch to the right and Z starts 0.75 pitch to the right.
+T and Y are one pitch apart across the hands. The US arrangement follows
+INCITS 154-1988. The Keychron C2 Pro ANSI layout gives the row starts and
+6.25-unit spacebar footprint. The 19.05 mm pitch uses the full-size MX unit.
+[ANSI standard](https://webstore.ansi.org/standards/incits/incits1541988s2009) ·
+[Keychron ANSI coordinates](https://github.com/qmk/qmk_firmware/blob/d9740c9de11d41493149bee2e712aee536d40b25/keyboards/keychron/c2_pro/ansi/rgb/keyboard.json) ·
+[Ergogen physical units](https://github.com/ergogen/ergogen/blob/develop/src/units.js)
 
 ```text
-Q  W  E  R  T       Y  U  I  O  P
-A  S  D  F  G       H  J  K  L  [reserved:semicolon]
-Z  X  C  V  B       N  M  [reserved:comma] [reserved:period] [reserved:slash]
-       [reserved:left-outer] Backspace   Space [reserved:right-outer]
+Q   W   E   R   T   Y   U   I   O   P
+ A   S   D   F   G   H   J   K   L   ;
+   Z   X   C   V   B   N   M   ,   .   /
+           ×   ⌫       ␣   ×
 ```
+
+The four thumb marks are project-defined tap sites within the ANSI spacebar
+footprint. The outer marks below C and M emit nothing. The inner marks below
+V and N emit Backspace and Space, respectively. Regular-keyboard setup omits
+all four thumb sites and B because an ordinary key event cannot establish
+the prescribed thumb site or the finger used for B.
+
+The layout manifest v2 records each center as a row and a horizontal count of
+quarter pitches from Q, plus the pitch in micrometres. The rows run toward the
+typist. The decoder still addresses each target by hand, finger, and slot, in
+the same manifest order. LapCal documents those groups. Core-28 supplies
+their physical placement and meaning. [Canonical layout](../../src/layout.rs)
 
 ### Core-28 enabled positions
 
@@ -365,7 +382,7 @@ source ledger, and reset-aware power order are in the
 [Rev-A assembly baseline](rev-a-assembly-baseline.md#power-pull-ups-and-capacitors).
 
 At each independent 5,000 us aggregate boundary, the main path locks the same
-cache, raises D8, copies and consumes all six latest slots, holds D8 for at
+cache, raises D8, copies all six latest slots and clears their pending bits, holds D8 for at
 least 2 us and less than 20 us, lowers it, and unlocks. D8 rising is the
 selection boundary and the copied array stays immutable during encoding. D8
 and D9 never overlap. Before
@@ -379,9 +396,11 @@ The 208 Hz sensors intentionally feed the 200 Hz aggregate grid through
 latest-sample decimation. Nominally, 8 reads per second per sensor are replaced
 before selection. This expected decimation is not an acquisition overrun. Each
 selected sample retains its source-edge timestamp, so skipped samples remain
-visible as longer edge intervals. Acquisition overrun is reserved for
-unexpected pending-read collisions, read or coherence errors, missing fresh
-data, deadline misses, and transport faults. Direct output registers do not
+visible as longer edge intervals. When no new conversion is ready, the sensor
+may repeat its prior payload and edge through 10 ms of age with its REPEAT bit.
+The 5 ms inter-sensor skew ceiling still applies to the full window. Acquisition overrun is reserved for
+unexpected pending-read collisions, read or coherence errors, empty or expired
+slots, deadline misses, and transport faults. Direct output registers do not
 prove that every internal sensor conversion was retained. Gate 0A must account
 for the full analyzer capture, including pulsed INT1 edges, reads, collisions,
 cache-commit markers, snapshot markers, selected samples, and deliberate
@@ -521,7 +540,7 @@ this whole-session qualification.
 `SensorFrame.device_time_us` and every `sample_time_offset_us` always remain in
 raw device microseconds. Identity-bound offline admission checks the complete
 per-hand stream for acquisition quality, consecutive sequences, strictly
-increasing aggregate time, and strictly increasing representable sensor times
+increasing aggregate time, and representable sensor times with explicit repeat continuity
 before truth-window selection or host-time scheduling. A repeated aggregate is
 invalid even when every sensor offset advances. Recording still retains the
 original bad bytes. Raw-integrity admission errors name the hand, record
@@ -537,9 +556,15 @@ calibrate_split(training_windows, threshold_windows) -> Calibration
 decode(frame_window, calibration) -> Decision
 ```
 
-It owns contact intent, per-finger position classification, confidence,
-abstention, and causal window scoring. It cannot access future samples or a
-language model.
+The decoder fits five personal ridge corrections per hand from labelled slot means.
+At runtime each finger's physical score weights peak finger-minus-dorsal magnitude
+by 0.50, terminal acceleration change by 0.25 and terminal angular speed by 0.25.
+The personal correction uses all five fingers' signed acceleration and angular
+velocity in four successive bins. If the best score leads the runner-up by less
+than 0.10, the decoder returns `AmbiguousFinger`. Only the winning finger's slots
+enter position classification. The intent threshold and slot distance margin
+still apply, and a reserved slot produces an abstention. Every input frame is
+available at the decision time. [Fit and recorded-session comparison](adaptive-model-training.md#personal-finger-ownership-on-recorded-contacts)
 
 ### Causal pipeline
 
@@ -550,11 +575,13 @@ push(SensorFrame) -> zero or one debounced Decision | PipelineError
 reset() -> empty causal state
 ```
 
-It owns the rolling window, fixed decision delay, one-result-per-tap
-suppression, idle re-arm, and stream reset on structural timing failure.
-The pipeline can retain a classification when later windows become idle, but
-its emitted decision time is always the current commit frame's raw device
-time. Host-time ordering belongs to the calibrated runtime output seam.
+Each hand compares its 16-frame trajectory with tap templates fitted from its
+own calibration. The first non-rising sample confirms a local maximum of at
+least 0.90. At 200 Hz this takes 5 ms after the peak. Commits on one hand must
+be at least 60 ms apart.
+The decoder applies the personal ownership and slot classifiers to the window
+ending at the commit, using that frame's raw device time. A structural timing failure clears the stream.
+Host-time ordering belongs to the calibrated runtime output seam.
 
 ### Calibrated runtime time domains
 
@@ -687,10 +714,12 @@ attempt number. This changes collection order only. It supplies no decoder
 language model or admission score.
 
 The user identifies one physical label keyboard, then explicitly confirms or
-rejects the displayed US-QWERTY physical rows. The service binds the frozen
-copy hash, prompt ID, dedicated instruction revision, and accept time before it
-admits neutral capture. It then derives a gravity-referenced neutral-orientation
-and relative-motion baseline from a three-second rest block. It does not claim
+rejects the displayed US-QWERTY physical rows. The source keyboard has the
+identifier `us-qwerty-v1`. Its confirmation receipt binds the staggered Core-28
+manifest digest, the displayed copy hash, prompt `confirm-us-qwerty-v2`,
+instruction revision, and accept time before neutral capture begins. The service
+derives a gravity-referenced neutral-orientation and relative-motion baseline
+from a three-second rest block. It does not claim
 absolute hand pose or key coordinates, and it does not ask for keyboard angle,
 switch travel, hand measurements, or manual sensor angles.
 
@@ -733,7 +762,10 @@ raw-frame decode errors revoke the instance with their original first cause.
 Every identity-bound frame also passes acquisition and continuity checks before
 clock warmup, including post-arm partial windows. Missing sensors,
 unsynchronized or overrun flags, excessive sample skew, sequence gaps, and
-repeated or regressing raw aggregate or sensor times revoke immediately.
+a stalled or regressing aggregate clock revoke immediately. Fresh sensor times
+must advance. A repeat keeps the preceding conversion's timestamp and axes,
+carries its sensor's repeat flag, and expires after 10,000 µs. An unflagged
+stall, changed repeat payload, or regressing sensor time revokes output.
 Unrepresentable raw sensor times also revoke. An advancing sample offset cannot
 renew repeated aggregate time. Later clean frames cannot restore authority.
 
@@ -765,7 +797,7 @@ passed validation artifact. See the
 | Schema-v9 capture journal | Stores observed facts, the complete display-acknowledgment chain, and plan identity beside the raw session. Admission reconstructs every canonical presentation time plus cumulative render delay, rejects missing, extra, reordered, compressed, shifted, relabeled, wrong-purpose, or wrong-artifact facts, and reserves every source record in each 16-frame truth window. The engine independently rejects same-hand truth-window intersections. |
 | Acquisition manifest, clock fits, raw session, and fitting neutral report | Canonical consistency inputs used with the journal to derive observations. |
 | Calibration evidence JSON | Privacy-minimized diagnostic output derived from the plan, journal, clocks, manifest, and raw session. It is not accepted as fitting or validation authority. |
-| Schema-v4 model artifact | Locks the decoder and records both its fitting-journal hash and derived fitting-evidence hash. The latter fingerprints an output; it does not create another admission path. |
+| Schema-v6 model artifact | Locks the personal tap templates, detection settings, finger ownership weights and slot classifier. Records the fitting-journal hash and the fingerprint of the derived fitting evidence. |
 | Validation report JSON | Inspectable derived cache. Runtime recomputes it from canonical held-out inputs and requires equality before it can mint `HeldOutValidation`. |
 | `HeldOutValidation` | Opaque model/replay admission created only by successful rederivation. It does not prove wearable continuity or authorize live output. |
 | `WearSessionConfirmation` | Fresh per-process user attestation required separately for live output. Sensors cannot verify its claim. |
@@ -783,8 +815,8 @@ The repository can establish these facts without a physical prototype:
   inbound-receipt records; requires `END3`; rejects IKS2; and makes every
   non-Gate0A consumer reject control records.
 - Sequence gaps, duplicates, and reordering are visible.
-- Every admitted hand's raw aggregate time and reconstructed raw sensor times
-  strictly advance, including outside selected calibration truth windows.
+- Every admitted hand’s aggregate time advances. A flagged sensor holds the
+  preceding edge time and axes, and a fresh sensor advances, including outside selected calibration truth windows.
 - Valid clock drift changes host-time scheduling and output timestamps, never
   frame device time or sample offsets.
 - Every raw sensor vector is transformed by its manifest signed permutation
@@ -795,8 +827,8 @@ The repository can establish these facts without a physical prototype:
   with memory independent of session duration. Finite setup and Gate 0A files
   fail before allocation when their exact acquisition-derived cap is exceeded.
 - The decoder uses only current and past frames.
-- The rolling pipeline emits one result per simulated tap and re-arms only
-  after idle evidence.
+- The rolling pipeline detects new peaks during continuous motion and limits
+  repeated decisions within its refractory interval.
 - Calibration rejects missing or invalid sensors, clock-unsynced samples,
   acquisition-overrun samples, and excessive inter-sensor timing skew. It does
   not reject the declared 208-to-200 latest-sample decimation; selected source

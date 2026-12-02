@@ -1,0 +1,15 @@
+load("@rules_rust//rust:defs.bzl", "rust_binary")
+
+rust_binary(
+    name = "session-segments",
+    srcs = ["session-segments.rs"],
+    edition = "2024",
+    deps = ["//:invisible_keyboard", "@crates//:serde_json"],
+)
+
+rust_binary(
+    name = "ownership-replay",
+    srcs = ["ownership-replay.rs"],
+    edition = "2024",
+    deps = ["//:invisible_keyboard"],
+)

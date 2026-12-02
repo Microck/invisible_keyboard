@@ -203,6 +203,7 @@ fn base_manifest(left_boot: u8, right_boot: u8) -> AcquisitionManifest {
         filter_profile: "gate0-raw-v1".to_owned(),
         i2c_bus_hz: 400_000,
         nominal_period_us: 5_000,
+        repeat_age_limit_us: invisible_keyboard::protocol::REPEAT_AGE_LIMIT_US,
         prompt_corpus_sha256: format_sha256(&PromptCorpus::v1().sha256()),
         study_id: "calibration-training".to_owned(),
         split_id: "training".to_owned(),
@@ -809,7 +810,7 @@ fn warm_live_until_armed(
 }
 
 #[test]
-fn live_interleaved_retained_impulse_commits_preserve_healthy_output() {
+fn live_interleaved_one_frame_taps_preserve_healthy_output() {
     let fixture = fixture();
     let mut live = LiveCalibratedRuntime::new(
         &fixture.calibration_manifest,
@@ -839,15 +840,13 @@ fn live_interleaved_retained_impulse_commits_preserve_healthy_output() {
     let idle =
         std::array::from_fn::<_, 2, _>(|index| configs[index].idle_window(101).frames()[0].sensors);
     let mut receipt_time_ns = armed.last_receipt_time_ns - 1_000_000;
-    // Arming admits the last right warmup frame into its empty pipeline. Thus
-    // its first full window and commit precede the left ones by one sample.
-    // Left's only impulse is the oldest sample of its first full window and
-    // leaves that window during the delay; right stays active at its commit.
-    for index in 0..24 {
+    // Give each hand a full causal window. The two one-frame taps then
+    // overlap in flight and must reach output in their own commit order.
+    for index in 0..28 {
         advance_test_frame(&mut left);
         advance_test_frame(&mut right);
-        left.sensors = if index == 0 { impulses[0] } else { idle[0] };
-        right.sensors = if index == 14 { impulses[1] } else { idle[1] };
+        left.sensors = if index == 19 { impulses[0] } else { idle[0] };
+        right.sensors = if index == 17 { impulses[1] } else { idle[1] };
         receipt_time_ns += 5_000_000;
         push_live_frame(&mut live, &left, receipt_time_ns);
         push_live_frame(&mut live, &right, receipt_time_ns + 1_000_000);
@@ -2139,7 +2138,10 @@ fn artifact_bound_two_hand_replay_emits_exact_core28_taps_and_neutralizes() {
     assert!(execution.report.runtime_faults.is_empty());
     assert!(execution.report.final_key_state_neutral);
     assert_eq!(execution.output.release_all_calls(), 2);
-    assert_eq!(execution.report.fixed_post_trigger_delay_us, 15_000);
+    assert_eq!(
+        execution.report.fixed_post_trigger_delay_us,
+        5_000 * u64::from(invisible_keyboard::pipeline::DECISION_DELAY_FRAMES)
+    );
     assert_eq!(
         execution
             .output
@@ -3343,7 +3345,9 @@ fn jittered_live_ingress_fixture_at(
                 valid_sensor_mask: ALL_SENSORS_VALID,
                 sequence: index,
                 device_time_us: first_device_time_us + u64::from(index) * 5_000,
-                sensors: if index == 80 {
+                sensors: if index
+                    == 83 - u32::from(invisible_keyboard::pipeline::DECISION_DELAY_FRAMES)
+                {
                     impulses[hand_index]
                 } else {
                     idle[hand_index]
@@ -4138,7 +4142,9 @@ fn clock_domain_fixture(slope_ns_per_us: u64, repeated_raw_sensor: bool) -> Repl
                 } else {
                     1_000_000 + u64::from(index) * 5_000 + u64::from(index >= 61)
                 },
-                sensors: if index == 80 {
+                sensors: if index
+                    == 83 - u32::from(invisible_keyboard::pipeline::DECISION_DELAY_FRAMES)
+                {
                     impulses[hand_index]
                 } else {
                     idle[hand_index]

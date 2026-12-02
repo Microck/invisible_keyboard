@@ -83,13 +83,12 @@ fn simulated_latency_reaches_the_recording_output_after_the_causal_delay() {
         u64::try_from(CORE28_KEY_COUNT).expect("Core-28 count fits u64")
     );
 
-    // Contact begins three frame periods before the triggering window ends,
-    // then the pipeline waits its full three-frame post-trigger delay. A
-    // decoder-only timer would report neither half of this 30 ms interval.
-    assert_eq!(latency.p50_us, 30_000);
-    assert_eq!(latency.p95_us, 30_000);
-    assert_eq!(latency.p99_us, 30_000);
-    assert_eq!(latency.max_us, 30_000);
+    // The fixture's four-sample ramp starts three periods before the template peak.
+    let latency_us = (3 + u64::from(invisible_keyboard::pipeline::DECISION_DELAY_FRAMES)) * 5_000;
+    assert_eq!(latency.p50_us, latency_us);
+    assert_eq!(latency.p95_us, latency_us);
+    assert_eq!(latency.p99_us, latency_us);
+    assert_eq!(latency.max_us, latency_us);
 }
 
 #[test]

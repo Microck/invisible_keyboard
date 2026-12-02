@@ -318,12 +318,12 @@ fn axis_characterization_source(
     rig_evidence_sha256: &str,
 ) -> Vec<u8> {
     let face_means = serde_json::json!([
-        {"face": "positive-x", "sample_count": 600, "mean_acceleration_lsb": [8192, 0, 0]},
-        {"face": "negative-x", "sample_count": 600, "mean_acceleration_lsb": [-8192, 0, 0]},
-        {"face": "positive-y", "sample_count": 600, "mean_acceleration_lsb": [0, 8192, 0]},
-        {"face": "negative-y", "sample_count": 600, "mean_acceleration_lsb": [0, -8192, 0]},
-        {"face": "positive-z", "sample_count": 600, "mean_acceleration_lsb": [0, 0, 8192]},
-        {"face": "negative-z", "sample_count": 600, "mean_acceleration_lsb": [0, 0, -8192]},
+        {"face": "positive-x", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [8192, 0, 0]},
+        {"face": "negative-x", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [-8192, 0, 0]},
+        {"face": "positive-y", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [0, 8192, 0]},
+        {"face": "negative-y", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [0, -8192, 0]},
+        {"face": "positive-z", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [0, 0, 8192]},
+        {"face": "negative-z", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [0, 0, -8192]},
     ]);
     let hands = manifest
         .hands
@@ -359,11 +359,11 @@ fn axis_characterization_source(
             .expect("axis candidate hashes"),
     );
     serde_json::to_vec(&serde_json::json!({
-        "schema": "invisible-keyboard-axis-characterization-v1",
+        "schema": "invisible-keyboard-axis-characterization-v2",
         "report_id": "cli-contract-axis-001",
         "completed_at_utc": "2026-08-30T00:00:00Z",
         "characterizer_build": "cli-contract-characterizer-001",
-        "method_id": "fixed-order-600-stationary-iks3-v1",
+        "method_id": "fixed-order-600-conversions-iks3-v2",
         "coordinate_convention": CANONICAL_AXIS_CONVENTION,
         "candidate_manifest_sha256": candidate_manifest_sha256,
         "source_session_sha256": format_sha256(&[0xb2; 32]),
@@ -444,6 +444,7 @@ fn write_manifest(test_directory: &std::ffi::OsStr, label: &str, sensor_odr_hz: 
         filter_profile: "gate0-raw-v1".to_owned(),
         i2c_bus_hz: 400_000,
         nominal_period_us: 5_000,
+        repeat_age_limit_us: invisible_keyboard::protocol::REPEAT_AGE_LIMIT_US,
         prompt_corpus_sha256: format_sha256(&[0xaa; 32]),
         study_id: "gate0-stream-integrity".to_owned(),
         split_id: "engineering-only".to_owned(),
@@ -2751,6 +2752,8 @@ fn layout_prints_all_34_positions_and_core28_count() {
     assert!(output.status.success());
     assert!(stdout.contains("physical_positions=34"));
     assert!(stdout.contains("core28_enabled=28"));
+    assert!(stdout.contains("usage=T label=T x_mm=-14.2875 y_mm=19.0500"));
+    assert!(stdout.contains("usage=reserved label=semicolon x_mm=85.7250 y_mm=0.0000"));
     assert_eq!(
         stdout
             .lines()
@@ -4772,7 +4775,11 @@ mod gate0_quiesce_cli_contract {
 
     fn assert_child_running(child: &mut Child, context: &str) {
         if let Some(status) = child.try_wait().expect("child status is readable") {
-            panic!("Gate 0A recorder exited {status} while {context}");
+            let mut diagnostic = String::new();
+            if let Some(stderr) = child.stderr.as_mut() {
+                let _ = stderr.read_to_string(&mut diagnostic);
+            }
+            panic!("Gate 0A recorder exited {status} while {context}: {diagnostic}");
         }
     }
 

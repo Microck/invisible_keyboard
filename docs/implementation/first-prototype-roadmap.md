@@ -65,11 +65,9 @@ Six additional physical positions remain reserved: Semicolon, Comma, Period,
 Slash, left outer thumb, and right outer thumb. A reserved classification emits
 no key.
 
-Core-28 is the enabled output set on a 34-position physical grid. Its rows are
-US-QWERTY-shaped, but this project defines finger ownership: `B` belongs to the
-left index finger, Backspace to the left functional thumb, and Space to the
-right functional thumb. The two outer thumbs are reserved. Do not treat those
-assignments as a fact supplied by LapCal or by generic QWERTY convention.
+Core-28 has 34 targets on the staggered US QWERTY layout. The left index
+owns B, the left thumb owns Backspace, and the right thumb owns Space. The
+two outer thumbs are reserved. This project defines those assignments.
 
 Core-28 has no hold, modifier, repeat, chord, or rollover semantics. Those
 features require later gates. The first target is seated two-hand use on one
@@ -85,7 +83,7 @@ not present during invisible typing. Details are in the
 
 | Area | Current artifact | Evidence |
 | --- | --- | --- |
-| Layout | This project's Core-28 enabled mapping on a 34-position physical grid, with six reserved positions, in `src/layout.rs` | Statically verified and replay-tested for internal consistency; physical separability remains hardware-dependent |
+| Layout | This project's Core-28 enabled mapping on a staggered US QWERTY layout, with six reserved positions, in `src/layout.rs` | Statically verified and replay-tested for internal consistency; physical separability remains hardware-dependent |
 | Wire frame | Fixed 160-byte SensorFrame v2 plus exact direction-specific `IKQ2` request and `IKR2` receipt, with bounded COBS transport | Replay-tested byte-for-byte in Rust and portable C |
 | Stream transport | Bounded COBS framing with zero-delimiter recovery and malformed/oversized/unterminated candidates | Replay-tested |
 | Recording | Hard-cut IKS3/REC3/END3 session container, source and control-record taxonomy, host observation time, checksums, mandatory count footer, Unix file and parent-directory sync, strict streaming audit/hash/accounting, bounded setup and Gate 0A loaders, uncapped long-session verification, and exact bounded-memory clock fitting | Replay-tested, including IKS2 rejection, sparse oversized inputs, corruption near EOF, exact parity, a 92.64 MB resource contract, and a real Linux syscall-order oracle |
@@ -95,7 +93,7 @@ not present during invisible typing. Details are in the
 | Calibration coordinator | Deterministic keyboard/surface coverage, keyboard prompts scored by count shortfall plus separated-block shortfall, fixed non-adaptive surface plans, typed hardware-worker events, disjoint validation blocks, locked-artifact transition, example/time caps, abort, and terminal live-authority revocation | Replay-tested |
 | Calibration application | Loopback-only token-bound service, seven accessible screens, fixed prompts, selected `EV_KEY` labels, dual-source capture, fail-closed browser lease, physical runner, replay runner, and finite held-out validation | Replay-tested through browser and contract lanes; physical signal remains hardware-dependent |
 | Calibration artifact | Inspectable two-hand decoders, clock fits, keyboard/mount/source/training-policy provenance, immutable fingerprint, separate held-out count-level validation report, and mandatory wear-session confirmation flag | Replay-tested |
-| Live segmentation | Rolling 16-frame causal window, three-frame decision delay, one result per tap, and four-idle-window re-arm | Simulated and tested |
+| Live segmentation | Rolling 16-frame comparison with personal tap shapes, one-frame peak confirmation and at least 60 ms between same-hand commits | Simulated and tested |
 | Live runtime | Arbitrary COBS chunks through online two-hand clock fitting, a 50 ms receipt-preserving reorder bound, both causal pipelines, exact key events, atomic bounded-reader cutoff, evidence-only terminal drain, O(1) recording output, v2 exact-session clock report, adapter-confirmed all-up status, and typed independent neutralization failure | Replay-tested |
 | Output safety | Core-28 key state, immediate down/up taps, all-up fault recovery, in-memory output, and Linux `uinput` | State-machine, adapter, required kernel identity/probe, independent evdev observation, and 10,000-pair stress contracts tested |
 | Stress model | Fixed-seed noise, remount, clock drift, packet loss, per-sensor and whole-hand dropout, simultaneous taps, unmodeled impulses, differential sensor-bias ramps, and one hour of ordinary motion per hand | Simulated only |
@@ -551,7 +549,7 @@ Because 208 Hz produces eight more readings per second per sensor than the
 200 Hz output consumes, a newer completed read intentionally replaces an older
 unselected cache entry. At nominal rates that is 28,800 decimated reads per
 sensor-hour or 172,800 per hand-hour. Expected replacement is not an
-acquisition fault. A pending-read collision, read failure, missing fresh sample,
+acquisition fault. A pending-read collision, read failure, missing or expired conversion,
 deadline miss, invalid offset, or USB-slot failure is.
 
 Rev A uses D9/P1.14 as a Gate 0A cache-commit marker and D8/P1.13 as the later
@@ -563,7 +561,7 @@ eligibility boundary. A same-sensor physical INT1 before that fall invalidates
 the Gate 0A capture; no smaller timing allowance is assumed.
 
 At each independent 200 Hz boundary, the main path locks the same cache, raises
-D8, copies and consumes all six latest slots, holds D8 high for at least 2 us,
+D8, copies all six latest slots and clears their pending bits, holds D8 high for at least 2 us,
 lowers D8, and unlocks. D8 rising is the selection boundary. The copied array
 is immutable during encoding, and D8 never overlaps D9. A logic analyzer
 observes both markers, all six INT1 pulses, and I2C transactions directly. The
@@ -684,7 +682,7 @@ If a physical INT1 edge for sensor `i` occurs before that D9 fall, the Gate 0A
 capture is invalid. The implementation does not claim a shorter tolerance.
 
 At each 200 Hz aggregate boundary, main acquires the sample-cache lock, raises
-D8, copies and consumes all six latest slots, holds D8 high for at least 2 us,
+D8, copies all six latest slots and clears their pending bits, holds D8 high for at least 2 us,
 lowers D8, and unlocks. The D8 rising edge is the aggregate eligibility
 boundary. Because D9 uses the same lock, the latest successful D9 falling edge
 before D8 identifies the newest read eligible for that sensor. The copied
@@ -947,8 +945,8 @@ selected-keyboard loss ends the attempt. Restart with a new output directory;
 the service does not splice a resumed timeline.
 
 The service asks for a three-second neutral hold and regular-keyboard examples
-for each of the 29 keyboard-addressable positions on the 34-position physical
-grid, split across separated blocks. `B`, Space, Backspace, and both outer
+for each of the 29 keyboard-addressable positions on the 34-position staggered
+layout, split across separated blocks. `B`, Space, Backspace, and both outer
 thumbs are passive-only. Keyboard warm start is a non-admission signal precheck;
 it cannot fit a passive centroid, choose the final decoder threshold, or
 authorize output.
@@ -970,8 +968,8 @@ provisional 1.5-second response gate; it is not contact truth. The retained
 target segment is 1.8 seconds. A causal sensor trigger, frozen before passive
 fitting, inspects both hands and accepts exactly one contact only when its hand
 and finger match the prompt. No contact, wrong hand, wrong finger, and multiple
-contact are explicit rejected outcomes. The screen-only 34-position physical
-grid highlights the intended position; it adds no mark or sensor to the typing
+contact are explicit rejected outcomes. The screen-only staggered
+layout highlights the intended position; it adds no mark or sensor to the typing
 surface. A missing receipt fails closed.
 
 The service receipt proves which revision it published and acknowledged and
@@ -1047,7 +1045,7 @@ Treat the files by role, not by their presence in the directory:
 | Role | Files | Rule |
 | --- | --- | --- |
 | Canonical capture inputs | locked manifest, canonical surface plan, clock fits, schema-v9 capture journal, raw `.iks` session, and the fitting neutral report | These are the consistency inputs from which fitting or held-out validation is rederived. The journal stores observed facts and binds the plan that owns prompt meaning. |
-| Locked model | schema-v4 calibration artifact | Fitting records both the canonical fitting-journal hash and the hash of its derived diagnostic evidence. The evidence hash is provenance, not a second input channel. |
+| Locked model | schema-v6 calibration artifact | Fitting records both the canonical fitting-journal hash and the hash of its derived diagnostic evidence. The evidence hash is provenance, not a second input channel. |
 | Diagnostic outputs | `*-evidence.json`, standalone matching-rule copies, display-receipt logs, and `validation-report.json` | These help inspection. Fit and validation must not accept them as authority. Runtime treats the report as a cache and compares it with a fresh rederivation. |
 | Durable outcome | `final-state.json` | This records the terminal setup result after the saved-result receipt path closes. It does not authorize live output. |
 
@@ -1061,7 +1059,7 @@ For forensic or recorded-replay work, the lower-level order is:
 
 1. fit clocks against each strict raw session;
 2. validate the canonical surface plan and its schema-v9 facts journal;
-3. fit the schema-v4 artifact from the fitting manifest, clocks, journal, raw
+3. fit the schema-v6 artifact from the fitting manifest, clocks, journal, raw
    session, and neutral report;
 4. export derived evidence only as a diagnostic output;
 5. validate the locked artifact from the held-out plan, clocks, journal, and raw
@@ -1390,8 +1388,9 @@ Go only when:
   separately from admitted pulsed-INT1 edges, observed ODR, interval jitter,
   selected reads, decimated reads, the 250 us decimation-phase histogram, and
   selected-read age;
+- report repeated selections and their maximum age separately. For each sensor measure the interval from the previous INT1 edge to the current conversion’s D9 fall. Publish the maximum and histogram over the complete capture. Any value above 10 ms fails the Rev-A operating limit. At 5% slow, 197.6 Hz yields about 2.4 steady repeats/s/sensor; a rig at this rate also fails the existing ±3% Gate 0A ODR criterion;
 - every admitted edge and completed motion read is accounted for exactly once,
-  with no unexplained edge, read, duplicate ordinal, reuse, or selection error.
+  with no unexplained edge, read, duplicate ordinal, unflagged reuse, or selection error.
   Pre-first-snapshot replacements are decimation without a phase grid;
   pre-grid and phase-histogram counts together equal total decimation;
 - every well-formed motion read has one unambiguous D9 cache-commit pulse after
@@ -1406,8 +1405,9 @@ Go only when:
   select/readback, the exact register sequence, 1 to 20 status polls, and raw
   motion payloads that uniquely match the linked host frame;
 - for every selected sensor, the read is the newest completed eligible read
-  whose D9 falling edge precedes the D8 rising edge, and it is linked to exactly
-  one host frame;
+  whose D9 falling edge precedes the D8 rising edge. Later frames may link to
+  the same read only with the sensor's REPEAT bit set, matching axes and edge
+  time, and an edge age of at most 10,000 us at D8;
 - the copied six-sample array remains immutable after D8 rise while the frame
   is encoded;
 - at least one observation has all six reads pending at once;

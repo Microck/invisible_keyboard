@@ -35,6 +35,7 @@ fn perfect_matrix() -> ValidationMatrix {
 
 fn report(matrix: ValidationMatrix) -> ValidationReport {
     ValidationReport::new(ValidationReportInput {
+        repeats: Default::default(),
         artifact_sha256: hash(1),
         acquisition_manifest_sha256: hash(2),
         evaluator_version: "surface-evaluator-v1".to_owned(),
@@ -46,6 +47,16 @@ fn report(matrix: ValidationMatrix) -> ValidationReport {
         key_state_neutral: true,
     })
     .expect("report structure is valid")
+}
+
+#[test]
+fn report_with_repeat_evidence_cannot_use_the_prior_schema() {
+    let mut report = report(perfect_matrix());
+    report.schema = "invisible-keyboard-validation-report-v2".into();
+    assert_eq!(
+        report.validate_structure(),
+        Err(ValidationReportError::InvalidSchema)
+    );
 }
 
 #[test]

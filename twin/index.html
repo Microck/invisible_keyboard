@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Digital twin · Invisible Keyboard</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <span class="mark" aria-hidden="true">⌁</span><strong>Invisible Keyboard</strong
+      ><span class="divider">/</span><span>Digital twin</span
+      ><output id="status" role="status">Loading rig…</output>
+    </header>
+    <main>
+      <section class="work">
+        <div class="heading">
+          <h1>Motion inspector</h1>
+          <label class="guide"><input id="guides" type="checkbox" checked /> Layout guides</label>
+        </div>
+        <div class="viewport">
+          <canvas
+            id="stage"
+            aria-label="Projected 3D joints, boards and contact surface. Drag to orbit."
+          ></canvas>
+          <div class="view-tools">
+            <button id="orbit" title="Rotate view">Rotate view</button
+            ><button id="reset">Reset view</button>
+          </div>
+          <div class="legend"><i class="left"></i>Left hand <i class="right"></i>Right hand</div>
+        </div>
+        <div class="transport">
+          <button id="play" aria-label="Play simulation">Play</button
+          ><input
+            id="seek"
+            aria-label="Simulation time"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+          />
+          <output id="clock">0.00 s</output
+          ><label
+            ><span class="sr">Playback speed</span
+            ><select id="speed">
+              <option value=".25">0.25×</option>
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select></label
+          >
+        </div>
+        <div class="heading small">
+          <h2>Sensor traces</h2>
+          <div class="selectors">
+            <select id="hand" aria-label="Sensor hand">
+              <option>left</option>
+              <option>right</option></select
+            ><select id="finger" aria-label="Sensor channel"></select>
+          </div>
+        </div>
+        <div class="plots">
+          <div>
+            <h3>Acceleration <small>g</small></h3>
+            <canvas id="accel"></canvas>
+          </div>
+          <div>
+            <h3>Angular velocity <small>°/s</small></h3>
+            <canvas id="gyro"></canvas>
+          </div>
+        </div>
+        <div class="plot-key"><b>X</b><b>Y</b><b>Z</b><output id="reading"></output></div>
+      </section>
+      <aside>
+        <h2>Session settings</h2>
+        <form id="settings">
+          <label
+            >Text to type<textarea id="text" rows="2" maxlength="200" spellcheck="false"></textarea>
+          </label>
+          <p class="hint">Use ⌫ for Backspace and ~ for ordinary motion.</p>
+          <div class="pair">
+            <label
+              >Subject ID<input
+                id="subject"
+                type="number"
+                min="0"
+                max="4294967295"
+                required /></label
+            ><label
+              >Mount ID<input id="mount" type="number" min="0" max="4294967295" required
+            /></label>
+          </div>
+          <label
+            >Hand size <output id="sizeLabel"></output
+            ><input id="size" type="range" min=".8" max="1.25" step=".01"
+          /></label>
+          <label>Surface<select id="surface"></select></label>
+          <label
+            >IMU profile<select id="profile">
+              <option>LSM6DS3TR-C</option>
+              <option value="file">Load JSON…</option>
+            </select></label
+          ><input id="file" type="file" accept=".json" hidden />
+          <div class="pair">
+            <label
+              >Noise multiplier<input
+                id="noise"
+                min="0"
+                max="30"
+                step=".1"
+                type="number"
+                required /></label
+            ><label>Seed<input id="seed" min="0" max="4294967295" type="number" required /></label>
+          </div>
+          <details>
+            <summary>Fault injection</summary>
+            <div class="pair fault">
+              <label
+                >Read loss (%)<input
+                  id="dropRead"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step=".01" /></label
+              ><label
+                >Stale (%)<input id="stale" type="number" min="0" max="100" step=".01" /></label
+              ><label
+                >Packet loss (%)<input
+                  id="dropPacket"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step=".01" /></label
+              ><label
+                >Corrupt (%)<input id="corrupt" type="number" min="0" max="100" step=".01"
+              /></label>
+            </div>
+          </details>
+          <button class="apply" type="submit">Generate session</button>
+        </form>
+        <section class="activity">
+          <h2>Contact events</h2>
+          <div id="events"></div>
+          <h2>Decoder output</h2>
+          <output id="decoder"></output>
+        </section>
+      </aside>
+    </main>
+    <script type="module" src="/viewer.mjs"></script>
+  </body>
+</html>

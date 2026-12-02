@@ -73,6 +73,7 @@ pub struct SensorTimingMetrics {
     pub sample_offset_max_us: Option<i16>,
     pub sample_offset_mean_us: Option<f64>,
     pub nonincreasing_sample_timestamps: u64,
+    pub repeated_samples: u64,
 }
 
 /// Aggregate statistics over each frame's maximum minus minimum sample offset.
@@ -130,6 +131,7 @@ pub struct Gate0Criteria {
     pub explicit_fault_accounting: Gate0Status,
     pub timing_metrics_reported: Gate0Status,
     pub sample_spread: Gate0Status,
+    pub repeat_age_operating_limit: Gate0Status,
     pub clean_trailing_exposure: Gate0Status,
     pub external_evidence_binding: Gate0Status,
     pub logic_analyzer_timing: Gate0Status,
@@ -152,6 +154,7 @@ impl Gate0Criteria {
             self.explicit_fault_accounting,
             self.timing_metrics_reported,
             self.sample_spread,
+            self.repeat_age_operating_limit,
             self.clean_trailing_exposure,
             self.external_evidence_binding,
             self.logic_analyzer_timing,
@@ -413,7 +416,7 @@ pub fn score_gate0a(
             invalid_target_candidate_since_in_order = false;
         }
         let device_time_regressed =
-            last_device_time_us.is_some_and(|previous| frame.device_time_us < previous);
+            last_device_time_us.is_some_and(|previous| frame.device_time_us <= previous);
         let target_host_time_regressed =
             previous_target_host_time_ns.is_some_and(|previous| record.host_time_ns < previous);
         previous_target_host_time_ns = Some(record.host_time_ns);
@@ -433,7 +436,7 @@ pub fn score_gate0a(
             SequenceObservation::Duplicate | SequenceObservation::Reordered
         );
         let frame_is_valid = frame_identity_matches
-            && frame.flags == 0
+            && frame.fault_flags() == 0
             && frame.valid_sensor_mask == ALL_SENSORS_VALID
             && frame_is_fresh
             && !device_time_regressed
@@ -537,6 +540,9 @@ pub fn score_gate0a(
         explicit_fault_accounting: status(unexplained_gap_events == 0),
         timing_metrics_reported: status(timing_metrics_reported),
         sample_spread,
+        repeat_age_operating_limit: status(
+            trace.repeat_age_qualified(manifest.repeat_age_limit_us),
+        ),
         clean_trailing_exposure: status(
             clean_trailing_exposure_us
                 .is_some_and(|duration| duration >= MIN_CLEAN_TRAILING_EXPOSURE_US),
@@ -626,15 +632,23 @@ impl RunningMoments {
 struct SensorTimingAccumulator {
     first_sample_time_us: Option<i128>,
     previous_sample_time_us: Option<i128>,
+    previous_sequence: Option<u32>,
     intervals: RunningMoments,
     offsets: RunningMoments,
     offset_min_us: Option<i16>,
     offset_max_us: Option<i16>,
     nonincreasing_sample_timestamps: u64,
+    repeated_samples: u64,
 }
 
 impl SensorTimingAccumulator {
-    fn observe(&mut self, sample_time_us: i128, offset_us: i16) -> bool {
+    fn observe(
+        &mut self,
+        sequence: u32,
+        sample_time_us: i128,
+        offset_us: i16,
+        repeated: bool,
+    ) -> bool {
         self.first_sample_time_us.get_or_insert(sample_time_us);
         self.offsets.observe(f64::from(offset_us));
         self.offset_min_us = Some(
@@ -646,15 +660,23 @@ impl SensorTimingAccumulator {
                 .map_or(offset_us, |current| current.max(offset_us)),
         );
 
-        let nonincreasing = self
-            .previous_sample_time_us
-            .is_some_and(|previous| sample_time_us <= previous);
+        self.repeated_samples += u64::from(repeated);
+        let nonincreasing = self.previous_sample_time_us.is_some_and(|previous| {
+            if repeated {
+                sample_time_us < previous
+                    || (self.previous_sequence == Some(sequence.wrapping_sub(1))
+                        && sample_time_us != previous)
+            } else {
+                sample_time_us <= previous
+            }
+        });
         if nonincreasing {
             self.nonincreasing_sample_timestamps =
                 self.nonincreasing_sample_timestamps.saturating_add(1);
-        } else if let Some(previous) = self.previous_sample_time_us {
+        } else if let Some(previous) = self.previous_sample_time_us.filter(|_| !repeated) {
             self.intervals.observe((sample_time_us - previous) as f64);
         }
+        self.previous_sequence = Some(sequence);
         self.previous_sample_time_us = Some(sample_time_us);
         nonincreasing
     }
@@ -663,7 +685,7 @@ impl SensorTimingAccumulator {
         let valid_samples = self.offsets.count;
         let observed_odr_hz = match (self.first_sample_time_us, self.previous_sample_time_us) {
             (Some(first), Some(last)) if valid_samples >= 2 && last > first => {
-                Some((valid_samples.saturating_sub(1) as f64) * 1_000_000.0 / (last - first) as f64)
+                Some((self.intervals.count as f64) * 1_000_000.0 / (last - first) as f64)
             }
             _ => None,
         };
@@ -677,6 +699,7 @@ impl SensorTimingAccumulator {
             sample_offset_max_us: self.offset_max_us,
             sample_offset_mean_us: self.offsets.mean(),
             nonincreasing_sample_timestamps: self.nonincreasing_sample_timestamps,
+            repeated_samples: self.repeated_samples,
         }
     }
 }
@@ -732,8 +755,12 @@ impl TimingAccumulator {
             }
             let sample_time_us =
                 i128::from(frame.device_time_us) + i128::from(sensor.sample_time_offset_us);
-            nonincreasing_sample_timestamp |=
-                self.sensors[sensor_index].observe(sample_time_us, sensor.sample_time_offset_us);
+            nonincreasing_sample_timestamp |= self.sensors[sensor_index].observe(
+                frame.sequence,
+                sample_time_us,
+                sensor.sample_time_offset_us,
+                frame.repeated(sensor_index),
+            );
         }
         FrameTimingObservation {
             spread_us,

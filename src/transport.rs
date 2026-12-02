@@ -213,7 +213,8 @@ pub fn decode_controller_record(bytes: &[u8]) -> Result<ControllerRecord, Contro
     }
 }
 
-fn encode_transport_record(raw: &[u8]) -> Vec<u8> {
+/// COBS-encode a serialized protocol record and append the stream delimiter.
+pub fn encode_transport_record(raw: &[u8]) -> Vec<u8> {
     let mut encoded = cobs_encode(raw);
     encoded.push(0);
     encoded

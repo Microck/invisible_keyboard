@@ -1,6 +1,6 @@
 use invisible_keyboard::{
     decoder::{AbstainReason, CalibrationError, DecisionKind, HandDecoder, TapWindow, WindowError},
-    layout::{Finger, Hand, all_slots},
+    layout::{Finger, Hand, all_slots, slot_for_label},
     protocol::{FLAG_ACQUISITION_OVERRUN, FLAG_CLOCK_UNSYNCED},
     simulation::SyntheticConfig,
 };
@@ -86,6 +86,32 @@ fn simultaneous_finger_impulses_abstain() {
         decision.kind,
         DecisionKind::Abstain(AbstainReason::AmbiguousFinger)
     );
+}
+
+#[test]
+fn pinky_tap_can_win_with_greater_ring_board_energy() {
+    let config = SyntheticConfig::new(Hand::Left, 115);
+    let position = slot_for_label("A").unwrap().position;
+    let offset_ring = |window: &TapWindow| {
+        let mut frames = window.frames().to_vec();
+        for frame in &mut frames {
+            frame.sensors[3].acceleration[0] += 15_000;
+        }
+        TapWindow::new(frames).unwrap()
+    };
+    let mut support = config.calibration_examples(5, 20);
+    for tap in &mut support {
+        if tap.position.is_some_and(|p| p.finger == Finger::Pinky) {
+            tap.window = offset_ring(&tap.window);
+        }
+    }
+    let decoder = HandDecoder::calibrate(Hand::Left, &support).unwrap();
+    let query = offset_ring(&config.tap_window(position, 800));
+    assert!(
+        HandDecoder::contact_energy(&query, Finger::Ring)
+            > HandDecoder::contact_energy(&query, Finger::Pinky)
+    );
+    assert_eq!(decoder.decode(&query).position, Some(position));
 }
 
 #[test]

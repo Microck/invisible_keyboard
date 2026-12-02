@@ -1,17 +1,19 @@
-//! Physical 34-position geometry and the conservative Core-28 key manifest.
+//! Row-staggered US QWERTY targets and Core-28 finger ownership.
 
 use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
 
-/// Stable identity for the one enabled Core-28 layout on the 34-position grid.
-pub const CORE28_LAYOUT_ID: &str = "invisible-keyboard-core28-v1";
+/// Stable identity for the one enabled Core-28 layout on the staggered US layout.
+pub const CORE28_LAYOUT_ID: &str = "invisible-keyboard-core28-v2";
 
 /// Schema for the canonical, human-inspectable layout byte sequence.
-pub const CORE28_LAYOUT_MANIFEST_SCHEMA: &str = "invisible-keyboard-layout-manifest-v1";
+pub const CORE28_LAYOUT_MANIFEST_SCHEMA: &str = "invisible-keyboard-layout-manifest-v2";
 
-/// Total positions in this project's independently defined two-hand topology.
-/// Its 34-slot count follows the externally documented reference arrangement.
+/// Horizontal and vertical pitch of full-size ANSI keys (three quarters of an inch).
+pub const KEY_PITCH_UM: u16 = 19_050;
+
+/// Two hands with 15 finger positions and two thumb targets each.
 pub const PHYSICAL_POSITION_COUNT: usize = 34;
 
 /// Enabled key usages in the first product manifest.
@@ -227,84 +229,133 @@ impl KeyUsage {
 pub struct KeySlot {
     /// Fixed physical position.
     pub position: PhysicalPosition,
-    /// Zero-based row in the canonical four-row presentation grid.
-    pub display_row: u8,
-    /// Zero-based column in the canonical eleven-column presentation grid.
-    pub display_column: u8,
+    /// Whole pitches toward the typist from the Q row.
+    pub row: u8,
+    /// Key center measured rightward from Q in quarter pitches.
+    pub x_quarters: u8,
     /// Enabled key usage, or `None` when this position is reserved.
     pub usage: Option<KeyUsage>,
     /// Stable human-readable label for manifests and diagnostics.
     pub label: &'static str,
 }
 
+impl KeySlot {
+    /// Center in millimetres. The origin lies midway between G and H.
+    /// Positive X points right and positive Y points away from the typist.
+    #[must_use]
+    pub fn center_mm(&self) -> [f64; 2] {
+        let pitch_um = f64::from(KEY_PITCH_UM);
+        [
+            (f64::from(self.x_quarters) - 19.0) * pitch_um / 4_000.0,
+            (1.0 - f64::from(self.row)) * pitch_um / 1_000.0,
+        ]
+    }
+
+    /// Name used for a spoken or timed surface cue. The thumb sites have
+    /// no separate keycaps on a regular keyboard.
+    pub(crate) fn cue_label(&self) -> &'static str {
+        match self.label {
+            "Backspace" => "Backspace below V",
+            "Space" => "Space below N",
+            "left-outer-thumb" => "left outer thumb below C",
+            "right-outer-thumb" => "right outer thumb below M",
+            label => label,
+        }
+    }
+}
+
 const fn slot(
     hand: Hand,
     finger: Finger,
     position: u8,
-    display_row: u8,
-    display_column: u8,
+    row: u8,
+    x_quarters: u8,
     usage: Option<KeyUsage>,
     label: &'static str,
 ) -> KeySlot {
     KeySlot {
         position: PhysicalPosition::new(hand, finger, position),
-        display_row,
-        display_column,
+        row,
+        x_quarters,
         usage,
         label,
     }
 }
 
-// Slots are grouped by hand and sensor. Index slots 0..=2 are the outer
-// QWERTY column and 3..=5 are the inner column. This project-defined ordering
-// is a stable manifest contract, not a reuse of the reference implementation.
+// Stable decoder order: hand, sensor, then slot. The ANSI rows start at
+// 0, 1 and 3 quarter pitches. The four thumb targets sit below C, V, N and M.
+// See docs/implementation/reference-architecture.md for the physical reference.
 const ALL_SLOTS: [KeySlot; PHYSICAL_POSITION_COUNT] = [
     slot(Hand::Left, Finger::Pinky, 0, 0, 0, Some(KeyUsage::Q), "Q"),
-    slot(Hand::Left, Finger::Pinky, 1, 1, 0, Some(KeyUsage::A), "A"),
-    slot(Hand::Left, Finger::Pinky, 2, 2, 0, Some(KeyUsage::Z), "Z"),
-    slot(Hand::Left, Finger::Ring, 0, 0, 1, Some(KeyUsage::W), "W"),
-    slot(Hand::Left, Finger::Ring, 1, 1, 1, Some(KeyUsage::S), "S"),
-    slot(Hand::Left, Finger::Ring, 2, 2, 1, Some(KeyUsage::X), "X"),
-    slot(Hand::Left, Finger::Middle, 0, 0, 2, Some(KeyUsage::E), "E"),
-    slot(Hand::Left, Finger::Middle, 1, 1, 2, Some(KeyUsage::D), "D"),
-    slot(Hand::Left, Finger::Middle, 2, 2, 2, Some(KeyUsage::C), "C"),
-    slot(Hand::Left, Finger::Index, 0, 0, 3, Some(KeyUsage::R), "R"),
-    slot(Hand::Left, Finger::Index, 1, 1, 3, Some(KeyUsage::F), "F"),
-    slot(Hand::Left, Finger::Index, 2, 2, 3, Some(KeyUsage::V), "V"),
-    slot(Hand::Left, Finger::Index, 3, 0, 4, Some(KeyUsage::T), "T"),
-    slot(Hand::Left, Finger::Index, 4, 1, 4, Some(KeyUsage::G), "G"),
-    slot(Hand::Left, Finger::Index, 5, 2, 4, Some(KeyUsage::B), "B"),
-    slot(Hand::Left, Finger::Thumb, 0, 3, 3, None, "left-outer-thumb"),
+    slot(Hand::Left, Finger::Pinky, 1, 1, 1, Some(KeyUsage::A), "A"),
+    slot(Hand::Left, Finger::Pinky, 2, 2, 3, Some(KeyUsage::Z), "Z"),
+    slot(Hand::Left, Finger::Ring, 0, 0, 4, Some(KeyUsage::W), "W"),
+    slot(Hand::Left, Finger::Ring, 1, 1, 5, Some(KeyUsage::S), "S"),
+    slot(Hand::Left, Finger::Ring, 2, 2, 7, Some(KeyUsage::X), "X"),
+    slot(Hand::Left, Finger::Middle, 0, 0, 8, Some(KeyUsage::E), "E"),
+    slot(Hand::Left, Finger::Middle, 1, 1, 9, Some(KeyUsage::D), "D"),
+    slot(Hand::Left, Finger::Middle, 2, 2, 11, Some(KeyUsage::C), "C"),
+    slot(Hand::Left, Finger::Index, 0, 0, 12, Some(KeyUsage::R), "R"),
+    slot(Hand::Left, Finger::Index, 1, 1, 13, Some(KeyUsage::F), "F"),
+    slot(Hand::Left, Finger::Index, 2, 2, 15, Some(KeyUsage::V), "V"),
+    slot(Hand::Left, Finger::Index, 3, 0, 16, Some(KeyUsage::T), "T"),
+    slot(Hand::Left, Finger::Index, 4, 1, 17, Some(KeyUsage::G), "G"),
+    slot(Hand::Left, Finger::Index, 5, 2, 19, Some(KeyUsage::B), "B"),
+    slot(
+        Hand::Left,
+        Finger::Thumb,
+        0,
+        3,
+        11,
+        None,
+        "left-outer-thumb",
+    ),
     slot(
         Hand::Left,
         Finger::Thumb,
         1,
         3,
-        4,
+        15,
         Some(KeyUsage::Backspace),
         "Backspace",
     ),
-    slot(Hand::Right, Finger::Index, 0, 0, 7, Some(KeyUsage::U), "U"),
-    slot(Hand::Right, Finger::Index, 1, 1, 7, Some(KeyUsage::J), "J"),
-    slot(Hand::Right, Finger::Index, 2, 2, 7, Some(KeyUsage::M), "M"),
-    slot(Hand::Right, Finger::Index, 3, 0, 6, Some(KeyUsage::Y), "Y"),
-    slot(Hand::Right, Finger::Index, 4, 1, 6, Some(KeyUsage::H), "H"),
-    slot(Hand::Right, Finger::Index, 5, 2, 6, Some(KeyUsage::N), "N"),
-    slot(Hand::Right, Finger::Middle, 0, 0, 8, Some(KeyUsage::I), "I"),
-    slot(Hand::Right, Finger::Middle, 1, 1, 8, Some(KeyUsage::K), "K"),
-    slot(Hand::Right, Finger::Middle, 2, 2, 8, None, "comma"),
-    slot(Hand::Right, Finger::Ring, 0, 0, 9, Some(KeyUsage::O), "O"),
-    slot(Hand::Right, Finger::Ring, 1, 1, 9, Some(KeyUsage::L), "L"),
-    slot(Hand::Right, Finger::Ring, 2, 2, 9, None, "period"),
-    slot(Hand::Right, Finger::Pinky, 0, 0, 10, Some(KeyUsage::P), "P"),
-    slot(Hand::Right, Finger::Pinky, 1, 1, 10, None, "semicolon"),
-    slot(Hand::Right, Finger::Pinky, 2, 2, 10, None, "slash"),
+    slot(Hand::Right, Finger::Index, 0, 0, 24, Some(KeyUsage::U), "U"),
+    slot(Hand::Right, Finger::Index, 1, 1, 25, Some(KeyUsage::J), "J"),
+    slot(Hand::Right, Finger::Index, 2, 2, 27, Some(KeyUsage::M), "M"),
+    slot(Hand::Right, Finger::Index, 3, 0, 20, Some(KeyUsage::Y), "Y"),
+    slot(Hand::Right, Finger::Index, 4, 1, 21, Some(KeyUsage::H), "H"),
+    slot(Hand::Right, Finger::Index, 5, 2, 23, Some(KeyUsage::N), "N"),
+    slot(
+        Hand::Right,
+        Finger::Middle,
+        0,
+        0,
+        28,
+        Some(KeyUsage::I),
+        "I",
+    ),
+    slot(
+        Hand::Right,
+        Finger::Middle,
+        1,
+        1,
+        29,
+        Some(KeyUsage::K),
+        "K",
+    ),
+    slot(Hand::Right, Finger::Middle, 2, 2, 31, None, "comma"),
+    slot(Hand::Right, Finger::Ring, 0, 0, 32, Some(KeyUsage::O), "O"),
+    slot(Hand::Right, Finger::Ring, 1, 1, 33, Some(KeyUsage::L), "L"),
+    slot(Hand::Right, Finger::Ring, 2, 2, 35, None, "period"),
+    slot(Hand::Right, Finger::Pinky, 0, 0, 36, Some(KeyUsage::P), "P"),
+    slot(Hand::Right, Finger::Pinky, 1, 1, 37, None, "semicolon"),
+    slot(Hand::Right, Finger::Pinky, 2, 2, 39, None, "slash"),
     slot(
         Hand::Right,
         Finger::Thumb,
         0,
         3,
-        7,
+        27,
         None,
         "right-outer-thumb",
     ),
@@ -313,7 +364,7 @@ const ALL_SLOTS: [KeySlot; PHYSICAL_POSITION_COUNT] = [
         Finger::Thumb,
         1,
         3,
-        6,
+        23,
         Some(KeyUsage::Space),
         "Space",
     ),
@@ -327,15 +378,16 @@ pub const fn all_slots() -> &'static [KeySlot; PHYSICAL_POSITION_COUNT] {
 
 /// Render the exact Core-28-on-34 layout contract as canonical ASCII bytes.
 ///
-/// Records stay in [`all_slots`] order. Display coordinates preserve the
-/// separate visual order without requiring a second key table in adapters.
+/// Records stay in [`all_slots`] order. Integer pitch and quarter-unit centers
+/// bind calibration to the exact physical geometry without float formatting.
 #[must_use]
 pub fn core28_layout_manifest_bytes() -> Vec<u8> {
     let mut manifest = String::with_capacity(2_048);
     writeln!(manifest, "schema|{CORE28_LAYOUT_MANIFEST_SCHEMA}")
         .expect("writing to a String cannot fail");
     writeln!(manifest, "layout-id|{CORE28_LAYOUT_ID}").expect("writing to a String cannot fail");
-    manifest.push_str("ordinal|row|column|hand|finger|slot|label|state|output\n");
+    writeln!(manifest, "pitch-um|{KEY_PITCH_UM}").expect("writing to a String cannot fail");
+    manifest.push_str("ordinal|row|x-quarters-from-Q|hand|finger|slot|label|state|output\n");
 
     for (ordinal, slot) in ALL_SLOTS.iter().enumerate() {
         let (state, output) = slot
@@ -344,8 +396,8 @@ pub fn core28_layout_manifest_bytes() -> Vec<u8> {
         writeln!(
             manifest,
             "{ordinal:02}|{}|{}|{}|{}|{}|{}|{state}|{output}",
-            slot.display_row,
-            slot.display_column,
+            slot.row,
+            slot.x_quarters,
             hand_name(slot.position.hand),
             finger_name(slot.position.finger),
             slot.position.slot,

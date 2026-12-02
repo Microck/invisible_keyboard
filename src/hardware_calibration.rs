@@ -600,7 +600,7 @@ impl HardwareCalibrationRunner {
                 ),
                 Some(CalibrationFailure::UnsupportedLayout) => TerminalFailure::new(
                     HardwareCalibrationTerminalCause::UnsupportedLayout,
-                    "selected keyboard layout is unsupported by the Core-28 on a 34-position physical grid setup",
+                    "Core-28 setup requires a staggered US QWERTY keyboard",
                 ),
                 Some(CalibrationFailure::SurfaceValidation) => TerminalFailure::new(
                     HardwareCalibrationTerminalCause::ProcessingFailure,
@@ -1291,9 +1291,9 @@ impl HardwareCalibrationRunner {
             &validated.validation.report.canonical_json()?,
         )?;
         self.app
-            .apply_hardware_event(HardwareCalibrationEvent::SurfaceValidation(
+            .apply_hardware_event(HardwareCalibrationEvent::SurfaceValidation(Box::new(
                 validated.validation.report,
-            ))?;
+            )))?;
         self.capture_lease_revision = None;
         if let Some(worker) = self.worker.as_mut() {
             worker.close_label_admission();
@@ -2164,7 +2164,7 @@ const fn health_check_frames(nominal_period_us: u32) -> u64 {
 fn label_for(position: PhysicalPosition) -> &'static str {
     slot_for_position(position)
         .expect("position belongs to the frozen layout")
-        .label
+        .cue_label()
 }
 
 fn persist_bundle(
@@ -2527,6 +2527,7 @@ mod tests {
             filter_profile: "gate0-raw-v1".to_owned(),
             i2c_bus_hz: 400_000,
             nominal_period_us: 5_000,
+            repeat_age_limit_us: crate::protocol::REPEAT_AGE_LIMIT_US,
             prompt_corpus_sha256: format_sha256(&PromptCorpus::v1().sha256()),
             study_id: "keyboard-dispatch".to_owned(),
             split_id: "fitting".to_owned(),

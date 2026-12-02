@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Invisible Keyboard digital twin v2",
+  "oneOf": [
+    {"$ref": "#/$defs/session"},
+    {"$ref": "#/$defs/event"},
+    {"$ref": "#/$defs/frame"}
+  ],
+  "$defs": {
+    "hand": {"enum": ["left", "right"]},
+    "sensor": {
+      "description": "ax, ay, az, gx, gy, gz (raw counts), edge minus aggregate (microseconds)",
+      "type": "array", "minItems": 7, "maxItems": 7,
+      "items": {"type": "integer", "minimum": -32768, "maximum": 32767}
+    },
+    "frame": {
+      "type": "object",
+      "required": ["hand","sequence","time","device_us","receipt_ns","mask","flags","transport","sensors","wire"],
+      "properties": {
+        "hand": {"$ref":"#/$defs/hand"},
+        "sequence": {"type":"integer","minimum":0,"maximum":4294967295},
+        "time": {"type":"number","minimum":0},
+        "device_us": {"type":"integer","minimum":0},
+        "receipt_ns": {"type":"integer","minimum":0},
+        "mask": {"type":"integer","minimum":0,"maximum":63},
+        "flags": {"type":"integer","minimum":0,"maximum":16134},
+        "wire": {"type":"string","pattern":"^[a-f0-9]{320}$"},
+        "transport": {"enum":["ok","drop","corrupt"]},
+        "sensors": {"type":"array","minItems":6,"maxItems":6,"items":{"$ref":"#/$defs/sensor"}}
+      },
+      "additionalProperties":false
+    },
+    "event": {
+      "type":"object",
+      "required":["kind","hand","finger","slot","key","label","start","contact","release","end","target","travel"],
+      "properties":{
+        "kind":{"enum":["key","reserved","ordinary-motion","quiet"]},
+        "hand":{"$ref":"#/$defs/hand"},
+        "finger":{"enum":["thumb","index","middle","ring","pinky",null]},
+        "slot":{"type":["integer","null"],"minimum":0,"maximum":5},
+        "key":{"oneOf":[{"type":"null"},{"type":"string","pattern":"^([A-Z]|Space|Backspace)$"}]},
+        "label":{"type":"string"},
+        "intended":{"type":"string","description":"Requested letter for a substituted key or its corrective Backspace."},
+        "start":{"type":"number"}, "end":{"type":"number"},
+        "contact":{"type":["number","null"]}, "release":{"type":["number","null"]},
+        "target":{"oneOf":[{"type":"null"},{"type":"array","minItems":3,"maxItems":3,"items":{"type":"number"}}]},
+        "recorded":{"type":"object","description":"Private retarget inputs for a recorded How We Type reach."},
+        "strokeBin":{"type":["integer","null"],"minimum":0},
+        "travel":{"type":"number","description":"Dimensionless strike-speed multiplier"}
+      },
+      "additionalProperties":false
+    },
+    "session": {
+      "type":"object",
+      "required":["schema","options","profile","layout","duration","acquisition","script"],
+      "properties":{
+        "schema":{"const":"invisible-keyboard-twin-v3"},
+        "modelRevision":{"type":"string","description":"Identifies the motion and sensor model used to generate the capture."},
+        "options":{"type":"object","required":["text","seed","bootInstance","mount","subject","surface","size","noise"]},
+        "profile":{"type":"object","required":["name","odrHz","bandwidthHz","accel","gyro"]},
+        "layout":{"type":"array","minItems":34,"maxItems":34,"items":{
+          "type":"object","required":["label","key","hand","finger","slot","centerMm"],
+          "properties":{
+            "label":{"type":"string"}, "key":{"$ref":"#/$defs/event/properties/key"},
+            "hand":{"$ref":"#/$defs/hand"}, "finger":{"enum":["thumb","index","middle","ring","pinky"]},
+            "slot":{"type":"integer","minimum":0,"maximum":5},
+            "centerMm":{"description":"Key center in mm from the midpoint of G and H. X points right and Y away from the typist.","type":"array","minItems":2,"maxItems":2,"items":{"type":"number"}}
+          }, "additionalProperties":false
+        }},
+        "duration":{"type":"number","minimum":0},
+        "acquisition":{"type":"object","required":["conversions","repeats","maxRepeatAgeUs","statusPolls","decimated","invalid","readCollisions","overrunFrames"],"additionalProperties":{"type":"integer","minimum":0}},
+        "script":{"type":["array","null"]}
+      }
+    }
+  }
+}
