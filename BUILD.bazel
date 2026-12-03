@@ -20,6 +20,7 @@ exports_files([
     "firmware/acquisition.h",
     "firmware/frame-protocol.c",
     "firmware/frame-protocol.h",
+    "firmware/repeat-age-limit-us.inc",
 ])
 
 RUST_EDITION = "2024"
@@ -41,6 +42,7 @@ rust_library(
     name = "invisible_keyboard",
     srcs = glob(["src/*.rs"], exclude = ["src/main.rs"]),
     compile_data = [
+        "firmware/repeat-age-limit-us.inc",
         "web/calibration-app.js",
         "web/calibration.css",
         "web/calibration.html",
@@ -92,7 +94,7 @@ rust_binary(
 cc_library(
     name = "firmware-frame-protocol",
     srcs = ["firmware/frame-protocol.c"],
-    hdrs = ["firmware/frame-protocol.h"],
+    hdrs = ["firmware/frame-protocol.h", "firmware/repeat-age-limit-us.inc"],
     copts = C_COPTS,
 )
 
@@ -391,6 +393,7 @@ rust_test(
 )
 
 ALL_RUST_TARGETS = [
+    ":twin-bridge",
     ":calibration-browser-fixture",
     ":invisible-keyboard",
     ":invisible_keyboard",
@@ -412,4 +415,51 @@ rust_clippy_test(
     name = "clippy-test",
     size = "small",
     targets = ALL_RUST_TARGETS,
+)
+
+rust_binary(
+    name = "twin-bridge",
+    data = [":twin-firmware"],
+    srcs = ["twin/bridge.rs", "twin/study.rs"],
+    crate_root = "twin/bridge.rs",
+    compile_data = ["configs/acquisition-template.example.json"],
+    edition = RUST_EDITION,
+    rustc_flags = RUSTC_FLAGS,
+    deps = [":invisible_keyboard", "@crates//:serde", "@crates//:serde_json"],
+)
+
+sh_test(
+    name = "twin-contract-test",
+    srcs = ["twin/twin.test.mjs"],
+    data = [
+        ":twin-bridge",
+        "twin/acquisition.mjs",
+        "twin/readout.mjs",
+        ":twin-firmware",
+        "twin/firmware.mjs",
+        "twin/sensor.mjs",
+        "twin/mocap/motion-fit.json",
+        "twin/mocap/session.mjs",
+        "twin/motion.mjs",
+        "twin/timing-priors.json",
+        "twin/profiles/lsm6ds3tr-c.json",
+    ],
+    env = {"TWIN_BRIDGE": "./$(rootpath :twin-bridge)", "TWIN_FIRMWARE": "./$(rootpath :twin-firmware)"},
+    size = "small",
+)
+
+genrule(
+    name = "twin-firmware",
+    srcs = [
+        "twin/firmware.c", "twin/freestanding/string.h",
+        "firmware/acquisition.c", "firmware/acquisition.h",
+        "firmware/frame-protocol.c", "firmware/frame-protocol.h",
+        "firmware/repeat-age-limit-us.inc",
+        "//firmware/zephyr:controller.c", "//firmware/zephyr:controller.h",
+        "//firmware/zephyr:identity.c", "//firmware/zephyr:identity.h",
+        "//firmware/zephyr:glue-policy.c", "//firmware/zephyr:glue-policy.h",
+    ],
+    tools = ["twin/build-firmware.sh"],
+    outs = ["twin/firmware.wasm"],
+    cmd = "$(location twin/build-firmware.sh) $@",
 )

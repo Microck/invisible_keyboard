@@ -21,19 +21,19 @@ pub const MAX_RIG_EVIDENCE_BYTES: usize = 65_536;
 pub const MAX_AXIS_CHARACTERIZATION_BYTES: usize = 65_536;
 
 /// Current acquisition-manifest schema discriminator.
-pub const ACQUISITION_MANIFEST_SCHEMA: &str = "invisible-keyboard-acquisition-manifest-v4";
+pub const ACQUISITION_MANIFEST_SCHEMA: &str = "invisible-keyboard-acquisition-manifest-v5";
 
 /// Pre-capture schema whose all-zero boot IDs are replaced from wire evidence.
-pub const ACQUISITION_TEMPLATE_SCHEMA: &str = "invisible-keyboard-acquisition-template-v4";
+pub const ACQUISITION_TEMPLATE_SCHEMA: &str = "invisible-keyboard-acquisition-template-v5";
 
 /// Immutable as-built rig evidence schema.
 pub const RIG_EVIDENCE_SCHEMA: &str = "invisible-keyboard-rig-evidence-v1";
 
 /// Immutable six-face axis-characterization report schema.
-pub const AXIS_CHARACTERIZATION_SCHEMA: &str = "invisible-keyboard-axis-characterization-v1";
+pub const AXIS_CHARACTERIZATION_SCHEMA: &str = "invisible-keyboard-axis-characterization-v2";
 
 /// The one supported measurement method, shared by reduction and admission.
-pub const AXIS_CHARACTERIZATION_METHOD_ID: &str = "fixed-order-600-stationary-iks3-v1";
+pub const AXIS_CHARACTERIZATION_METHOD_ID: &str = "fixed-order-600-conversions-iks3-v2";
 
 /// Report fields describe this fixed profile; they cannot choose pass limits.
 pub const AXIS_CHARACTERIZATION_CRITERIA: AxisCharacterizationCriteria =
@@ -271,6 +271,7 @@ pub(crate) const AXIS_FACE_ORDER: [AxisFace; 6] = [
 #[serde(deny_unknown_fields)]
 pub struct AxisFaceMean {
     pub face: AxisFace,
+    pub frame_count: u32,
     pub sample_count: u32,
     pub mean_acceleration_lsb: [i32; 3],
 }
@@ -455,6 +456,7 @@ pub struct AcquisitionManifest {
     pub filter_profile: String,
     pub i2c_bus_hz: u32,
     pub nominal_period_us: u32,
+    pub repeat_age_limit_us: u32,
     pub prompt_corpus_sha256: String,
     pub study_id: String,
     pub split_id: String,
@@ -982,6 +984,11 @@ impl AxisCharacterizationReport {
                             "hands.sensors.raw_face_means.sample_count",
                         ));
                     }
+                    if face_mean.frame_count < face_mean.sample_count {
+                        return Err(EvidenceArtifactError::InvalidField(
+                            "hands.sensors.raw_face_means.frame_count",
+                        ));
+                    }
                 }
                 let observed = maximum_axis_residual(
                     sensor.axis_map,
@@ -1099,6 +1106,7 @@ struct AxisCharacterizationCandidate<'a> {
     filter_profile: &'a str,
     i2c_bus_hz: u32,
     nominal_period_us: u32,
+    repeat_age_limit_us: u32,
     rig_evidence_sha256: &'a str,
 }
 
@@ -1506,6 +1514,10 @@ impl AcquisitionManifest {
                 "i2c_bus_hz",
             ),
             (
+                self.repeat_age_limit_us == crate::protocol::REPEAT_AGE_LIMIT_US,
+                "repeat_age_limit_us",
+            ),
+            (
                 self.nominal_period_us == CANONICAL_ACQUISITION_PROFILE.nominal_period_us,
                 "nominal_period_us",
             ),
@@ -1640,6 +1652,7 @@ impl AcquisitionManifest {
             filter_profile: &self.filter_profile,
             i2c_bus_hz: self.i2c_bus_hz,
             nominal_period_us: self.nominal_period_us,
+            repeat_age_limit_us: self.repeat_age_limit_us,
             rig_evidence_sha256: &self.rig_evidence_sha256,
         };
         serde_json::to_vec(&candidate)

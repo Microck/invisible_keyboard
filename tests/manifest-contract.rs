@@ -156,12 +156,12 @@ fn rig_evidence_json(status: &str) -> Vec<u8> {
 
 fn axis_characterization_json(candidate_hash: &str, rig_hash: &str) -> Vec<u8> {
     let face_means = serde_json::json!([
-        {"face": "positive-x", "sample_count": 600, "mean_acceleration_lsb": [8192, 0, 0]},
-        {"face": "negative-x", "sample_count": 600, "mean_acceleration_lsb": [-8192, 0, 0]},
-        {"face": "positive-y", "sample_count": 600, "mean_acceleration_lsb": [0, 8192, 0]},
-        {"face": "negative-y", "sample_count": 600, "mean_acceleration_lsb": [0, -8192, 0]},
-        {"face": "positive-z", "sample_count": 600, "mean_acceleration_lsb": [0, 0, 8192]},
-        {"face": "negative-z", "sample_count": 600, "mean_acceleration_lsb": [0, 0, -8192]},
+        {"face": "positive-x", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [8192, 0, 0]},
+        {"face": "negative-x", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [-8192, 0, 0]},
+        {"face": "positive-y", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [0, 8192, 0]},
+        {"face": "negative-y", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [0, -8192, 0]},
+        {"face": "positive-z", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [0, 0, 8192]},
+        {"face": "negative-z", "sample_count": 600, "frame_count": 600, "mean_acceleration_lsb": [0, 0, -8192]},
     ]);
     let sensors = SENSOR_ROLES
         .iter()
@@ -178,11 +178,11 @@ fn axis_characterization_json(candidate_hash: &str, rig_hash: &str) -> Vec<u8> {
         })
         .collect::<Vec<_>>();
     serde_json::to_vec(&serde_json::json!({
-        "schema": "invisible-keyboard-axis-characterization-v1",
+        "schema": "invisible-keyboard-axis-characterization-v2",
         "report_id": "manifest-contract-axis-001",
         "completed_at_utc": "2026-08-30T00:00:00Z",
         "characterizer_build": "manifest-contract-characterizer-001",
-        "method_id": "fixed-order-600-stationary-iks3-v1",
+        "method_id": "fixed-order-600-conversions-iks3-v2",
         "coordinate_convention": CANONICAL_AXIS_CONVENTION,
         "candidate_manifest_sha256": candidate_hash,
         "source_session_sha256": HASH_B,
@@ -221,8 +221,8 @@ fn manifest_json_with_roles(sensor_odr_hz: u16, roles: &[&str]) -> Vec<u8> {
     let sensors = sensors_json("left", roles);
     format!(
         r#"{{
-  "schema": "invisible-keyboard-acquisition-manifest-v4",
-  "layout_id": "invisible-keyboard-core28-v1",
+  "schema": "invisible-keyboard-acquisition-manifest-v5",
+  "layout_id": "invisible-keyboard-core28-v2",
   "protocol_version": 2,
   "hands": [
     {{
@@ -245,6 +245,7 @@ fn manifest_json_with_roles(sensor_odr_hz: u16, roles: &[&str]) -> Vec<u8> {
   "filter_profile": "gate0-raw-v1",
   "i2c_bus_hz": 400000,
   "nominal_period_us": 5000,
+  "repeat_age_limit_us": 10000,
   "prompt_corpus_sha256": "{HASH_A}",
   "study_id": "gate0-stream-integrity",
   "split_id": "engineering-only",
@@ -320,9 +321,10 @@ fn commissioning_session(
     mut alter: impl FnMut(usize, &mut SensorFrame),
 ) -> invisible_keyboard::session::FinalizedSession {
     use invisible_keyboard::{
-        axis_characterization::{RECORDS_PER_HAND, SAMPLES_PER_FACE},
+        axis_characterization::{FACES_PER_SENSOR, SAMPLES_PER_FACE},
         session::{SessionHeader, SessionWriter},
     };
+    const FRESH_PER_HAND: usize = SAMPLES_PER_FACE * FACES_PER_SENSOR * SENSOR_COUNT;
     let mut writer = SessionWriter::new(
         Vec::new(),
         SessionHeader {
@@ -334,7 +336,9 @@ fn commissioning_session(
     .unwrap();
     for (hand_index, (hand, controller)) in candidate.expected_controllers().into_iter().enumerate()
     {
-        for ordinal in 0..RECORDS_PER_HAND {
+        let mut frame_index = 0_u64;
+        let first = (hand_index * (FRESH_PER_HAND + 1)) as u64;
+        for ordinal in 0..FRESH_PER_HAND {
             let face = (ordinal / SAMPLES_PER_FACE) % 6;
             let mut canonical = [0_i16; 3];
             canonical[face / 2] = if face.is_multiple_of(2) { 8192 } else { -8192 };
@@ -350,8 +354,8 @@ fn commissioning_session(
                 boot_id: [0x61; 16],
                 flags: 0,
                 valid_sensor_mask: ALL_SENSORS_VALID,
-                sequence: ordinal as u32,
-                device_time_us: 10000 + ordinal as u64 * 5000,
+                sequence: frame_index as u32,
+                device_time_us: 10000 + frame_index * 5000,
                 sensors: [SensorReading {
                     acceleration: raw,
                     angular_velocity: [0; 3],
@@ -360,12 +364,21 @@ fn commissioning_session(
             };
             alter(ordinal, &mut frame);
             writer
-                .append_frame(
-                    hand.into(),
-                    &frame,
-                    (hand_index * RECORDS_PER_HAND + ordinal) as u64 * 5_000_000,
-                )
+                .append_frame(hand.into(), &frame, (first + frame_index) * 5_000_000)
                 .unwrap();
+            frame_index += 1;
+            if ordinal == 350 {
+                frame.sequence += 1;
+                frame.device_time_us += 5000;
+                frame.flags = 0x3f00;
+                for sample in &mut frame.sensors {
+                    sample.sample_time_offset_us -= 5000;
+                }
+                writer
+                    .append_frame(hand.into(), &frame, (first + frame_index) * 5_000_000)
+                    .unwrap();
+                frame_index += 1;
+            }
         }
     }
     writer.finish_finalized().unwrap()
@@ -389,6 +402,11 @@ fn commissioning_bootstraps_without_axis_evidence_and_replays_into_operational_b
     )
     .unwrap();
     assert!(report.passed);
+    let first_face = &report.hands[0].sensors[0].raw_face_means[0];
+    assert_eq!(
+        (first_face.frame_count, first_face.sample_count),
+        (601, 600)
+    );
     assert_eq!(
         report.source_session_sha256,
         format_sha256(&session.sha256())
@@ -562,6 +580,9 @@ fn typed_manifest_round_trips_through_one_canonical_identity() {
     let source = manifest_json(208);
     let manifest = AcquisitionManifest::from_json(&source).expect("valid manifest parses");
 
+    let mut previous = manifest.clone();
+    previous.schema = "invisible-keyboard-acquisition-manifest-v4".into();
+    assert_eq!(previous.validate(), Err(ManifestError::InvalidSchema));
     assert_eq!(manifest.schema, ACQUISITION_MANIFEST_SCHEMA);
     assert_eq!(manifest.hands.len(), 1);
     assert_eq!(manifest.sensor_odr_hz, 208);
@@ -1476,6 +1497,11 @@ fn axis_admission_rejects_report_selected_profiles_even_with_matching_hashes() {
             "/criteria/minimum_samples_per_face",
             serde_json::json!(1),
             "criteria",
+        ),
+        (
+            "/hands/0/sensors/0/raw_face_means/0/frame_count",
+            serde_json::json!(599),
+            "hands.sensors.raw_face_means.frame_count",
         ),
         (
             "/hands/0/sensors/0/raw_face_means/0/sample_count",

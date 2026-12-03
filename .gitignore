@@ -5,3 +5,6 @@
 
 # Bazel output symlinks are reproducible and must not enter research history.
 /bazel-*
+
+# Generated from licensed participant recordings inside a research checkout.
+/twin/mocap/motion-fit.json

@@ -24,8 +24,14 @@
 
 #define IKB_FLAG_CLOCK_UNSYNCED (1UL << 1U)
 #define IKB_FLAG_ACQUISITION_OVERRUN (1UL << 2U)
+enum {
+  IKB_REPEAT_AGE_LIMIT_US =
+#include "firmware/repeat-age-limit-us.inc"
+};
+#define IKB_REPEAT_SHIFT 8U
+#define IKB_REPEAT_FLAGS (0x3fUL << IKB_REPEAT_SHIFT)
 #define IKB_KNOWN_FLAGS                                                        \
-  (IKB_FLAG_CLOCK_UNSYNCED | IKB_FLAG_ACQUISITION_OVERRUN)
+  (IKB_FLAG_CLOCK_UNSYNCED | IKB_FLAG_ACQUISITION_OVERRUN | IKB_REPEAT_FLAGS)
 
 typedef enum {
   IKB_HAND_LEFT = 0,

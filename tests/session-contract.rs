@@ -509,6 +509,7 @@ fn sequence_anomalies_and_clock_regressions_are_visible() {
         (14, 4_000, 53_000),
         (13, 5_000, 54_000),
         (15, 4_500, 53_500),
+        (16, 4_500, 54_500),
     ];
 
     for (sequence, device_time_us, host_time_ns) in observations {
@@ -522,11 +523,11 @@ fn sequence_anomalies_and_clock_regressions_are_visible() {
     }
 
     let (_, summary) = writer.finish().expect("session finishes");
-    assert_eq!(summary.left.received, 6);
+    assert_eq!(summary.left.received, 7);
     assert_eq!(summary.left.missing, 2);
     assert_eq!(summary.left.duplicates, 1);
     assert_eq!(summary.left.reordered, 1);
-    assert_eq!(summary.left.device_time_regressions, 1);
+    assert_eq!(summary.left.device_time_regressions, 2);
     assert_eq!(summary.left.host_time_regressions, 1);
 }
 

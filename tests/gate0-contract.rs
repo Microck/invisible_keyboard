@@ -49,6 +49,7 @@ fn manifest(hand: Hand) -> AcquisitionManifest {
         filter_profile: "gate0-filter".to_owned(),
         i2c_bus_hz: profile.i2c_bus_hz,
         nominal_period_us: profile.nominal_period_us,
+        repeat_age_limit_us: invisible_keyboard::protocol::REPEAT_AGE_LIMIT_US,
         prompt_corpus_sha256: "aa".repeat(32),
         study_id: "gate0-study".to_owned(),
         split_id: "gate0-split".to_owned(),
@@ -115,6 +116,7 @@ fn verdict_precedence_is_fail_then_inconclusive_then_pass() {
         clean_trailing_exposure: Gate0Status::Pass,
         external_evidence_binding: Gate0Status::Pass,
         logic_analyzer_timing: Gate0Status::Pass,
+        repeat_age_operating_limit: Gate0Status::Pass,
         deterministic_quiesce: Gate0Status::Pass,
     };
     assert_eq!(criteria.overall(), Gate0Status::Pass);

@@ -11,7 +11,8 @@ typedef struct {
   ikb_sensor_reading_t reading;
   /* Controller time of the board adapter's declared data-ready edge. */
   uint64_t sample_time_us;
-  bool fresh;
+  bool fresh; /* The cached registers contain a valid conversion. */
+  bool repeated;
   bool acquisition_overrun;
 } ikb_hal_sample_t;
 

@@ -121,20 +121,23 @@ without weakening or reusing evidence.
 
 ## What the user provides
 
-For Core-28 on the 34-position physical grid, the user provides only:
+For the 34 staggered Core-28 targets, the user provides only:
 
 - confirmation that the displayed US QWERTY layout matches the physical
   keyboard;
 - the physical keyboard to use for warm-start labels; and
 - normal participation in the shown exercises.
 
-US QWERTY is the only v1 logical layout. A different layout must stop with a
-clear unsupported-layout message. It must not silently remap browser text.
-The letter rows look like QWERTY, but finger ownership is this project's
-contract: `B` belongs to the left index finger, Backspace to the left functional
-thumb, and Space to the right functional thumb. The two outer-thumb positions
-remain reserved. The confirmation screen must show those assignments instead
-of describing the layout as ordinary QWERTY without qualification.
+Setup supports a row-staggered US QWERTY keyboard. The confirmation screen
+shows all 34 positions. A starts a quarter key to the right of Q, Z starts
+another half key to the right, and T and Y sit side by side. A different
+layout stops setup with an unsupported-layout message.
+
+On the surface, use the left index for B. Tap one row below V with the left
+thumb for Backspace, or below N with the right thumb for Space. The outer
+thumb targets below C and M are no-key examples, as are comma, period,
+semicolon and slash on their usual keys. The tutorial and the highlighted
+target map use the same centers. [Physical layout](reference-architecture.md#core-28-physical-layout)
 
 The app may collect these facts as optional study metadata, never as required
 calibration inputs:
@@ -433,7 +436,7 @@ wearables. The target surface has no sensors, electronics, projection, or
 permanent marks.
 
 The front-end shows one large target plus a highlighted, screen-only
-34-position physical grid on the monitor. It asks the user to:
+34-position staggered layout on the monitor. It asks the user to:
 
 1. rest the fingertips in an imagined home row;
 2. tap one highlighted position at a time on the desk;
@@ -459,7 +462,7 @@ receipt stops the hardware attempt instead of inventing a server-timer label.
 
 A causal sensor trigger, frozen before passive fitting, searches that response
 gate. It inspects both hands and accepts only one contact whose hand and finger
-match the prompted position on the physical grid. It records these distinct
+match the prompted position on the staggered layout. It records these distinct
 rejected outcomes without advancing coverage:
 
 - no contact in the response gate;
@@ -643,7 +646,7 @@ evidence. It must not become an untracked calibration side effect.
 
 ## Artifact and live-authority contract
 
-One successful setup produces an immutable schema-v4 model artifact plus a
+One successful setup produces an immutable schema-v6 model artifact plus a
 persisted validation result. The model artifact is locked before passive
 validation and cannot be rewritten with its result. It records both the fitting
 capture-journal hash and the hash of the diagnostic evidence derived from that
@@ -827,7 +830,7 @@ The first UI needs seven screens, not a general settings application.
 | Sensor check | Per-sensor health, sample rate, skew, faults, actionable reseat message |
 | Neutral pose | Three-second countdown, stillness feedback, no manual angle entry |
 | Keyboard typing | Stable prompt line, current character, accepted coverage, immediate Stop |
-| Surface transfer | Large preparation/`Tap ... now.` cue for fitting and held-out stages, visible stage label, highlighted screen-only 34-position physical grid, fitting-target count, immediate Stop; held-out collection stays on this screen and does not repurpose the fitting count |
+| Surface transfer | Large preparation/`Tap ... now.` cue for fitting and held-out stages, visible stage label, highlighted screen-only staggered layout, fitting-target count, immediate Stop; held-out collection stays on this screen and does not repurpose the fitting count |
 | Validation/result | Terminal pass, failure, or stopped copy; named failure cause, wearable warning, and saved-result acknowledgement state; no confusion matrix or numeric metric panel in the current UI, and never used while a cue awaits a render receipt |
 
 The normal view should not show raw feature vectors, model jargon, or dozens of
@@ -916,7 +919,7 @@ Hardware-dependent tests must measure:
 ## Delivery state and next order
 
 The hardware-independent path now has a plan-bound schema-v9 capture journal,
-clock/session binding, schema-v4 model artifact, derived held-out report,
+clock/session binding, schema-v6 model artifact, derived held-out report,
 two-hand evidence derivation, source-bound hardware runner, journal-bound
 replay, loopback UI, and live output runtime. The hardware runner writes every
 required canonical input and diagnostic output before it can report

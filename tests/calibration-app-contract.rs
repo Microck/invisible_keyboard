@@ -132,10 +132,12 @@ fn frontend_contains_the_accessible_seven_screen_contract() {
     assert!(html.contains("id=\"keyboard-accuracy\""));
     assert!(html.contains("id=\"surface-layout\""));
     assert!(html.contains("id=\"elapsed-seconds\""));
-    assert!(html.contains("aria-label=\"Core-28 on a 34-position physical grid\""));
+    assert!(html.contains("aria-label=\"Core-28 staggered US QWERTY layout\""));
     assert!(html.contains("Reviewing this map is not scored."));
-    assert!(html.contains("Exact Core-28 finger ownership on the 34-position grid"));
+    assert!(html.contains("Core-28 finger assignments"));
     assert!(html.contains("Six reserved positions are deliberate negative examples"));
+    assert!(html.contains("Backspace below V, left thumb, enabled key"));
+    assert!(html.contains("right outer thumb below M, right thumb, reserved negative example"));
     assert!(html.contains("They emit no key."));
     assert!(html.contains("Keyboard targets completed"));
     assert!(html.contains("Training targets completed"));
@@ -147,6 +149,16 @@ fn frontend_contains_the_accessible_seven_screen_contract() {
     assert!(html.contains("The system cannot detect removal, movement, or loosening."));
     assert!(html.contains("data-action=\"acknowledge-result\""));
     assert_eq!(html.matches("data-position=\"").count(), all_slots().len());
+    assert_eq!(
+        html.matches("role=\"gridcell\"").count(),
+        2 * all_slots().len()
+    );
+    assert_eq!(html.matches("<colgroup span=\"43\">").count(), 2);
+    for gap in [1, 3, 11] {
+        assert!(html.contains(&format!(
+            "<tr role=\"row\"><td colspan=\"{gap}\" aria-hidden=\"true\">"
+        )));
+    }
     for slot in all_slots() {
         assert!(html.contains(&format!("data-position=\"{}\"", slot.label)));
         let hand = format!("{:?}", slot.position.hand).to_ascii_lowercase();
@@ -345,9 +357,9 @@ fn hardware_worker_events_drive_the_same_finite_seven_screen_state_machine() {
         .expect("held-out receipt remains readable")
         .expect("held-out receipt is consumable");
     let validated = app
-        .apply_hardware_event(HardwareCalibrationEvent::SurfaceValidation(
+        .apply_hardware_event(HardwareCalibrationEvent::SurfaceValidation(Box::new(
             passing_hardware_validation(),
-        ))
+        )))
         .expect("held-out report is accepted");
     assert!(validated.heldout_validation_passed);
     assert_eq!(validated.screen, "validation-result");
@@ -1118,6 +1130,7 @@ fn passing_hardware_validation() -> ValidationReport {
     }
     confusion.observe(TruthClass::Null, PredictionClass::Null);
     ValidationReport::new(ValidationReportInput {
+        repeats: Default::default(),
         artifact_sha256: [0xa1; 32],
         acquisition_manifest_sha256: [0xb1; 32],
         evaluator_version: "hardware-worker-test-v1".to_owned(),

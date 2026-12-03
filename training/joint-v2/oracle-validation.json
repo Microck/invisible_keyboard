@@ -1,0 +1,214 @@
+{
+  "app": "ap-Heafe9IAng7iyFtO6whXBG",
+  "comparison": {
+    "0.0": {
+      "ci": {
+        "correct": [
+          174,
+          966
+        ],
+        "effectiveWpm": [
+          1.1788,
+          8.3533
+        ],
+        "inserted": [
+          855,
+          1499
+        ],
+        "missed": [
+          1545,
+          2425
+        ],
+        "substituted": [
+          6,
+          96
+        ],
+        "unmatched": [
+          725,
+          1338
+        ]
+      },
+      "correct": 612,
+      "effectiveWpm": 4.37565,
+      "inserted": 1211,
+      "missed": 1938,
+      "substituted": 56,
+      "unmatched": 1042
+    },
+    "0.5": {
+      "ci": {
+        "correct": [
+          174,
+          966
+        ],
+        "effectiveWpm": [
+          1.1788,
+          8.3533
+        ],
+        "inserted": [
+          855,
+          1499
+        ],
+        "missed": [
+          1545,
+          2425
+        ],
+        "substituted": [
+          6,
+          96
+        ],
+        "unmatched": [
+          725,
+          1338
+        ]
+      },
+      "correct": 612,
+      "effectiveWpm": 4.37565,
+      "inserted": 1211,
+      "missed": 1938,
+      "substituted": 56,
+      "unmatched": 1042
+    },
+    "1.0": {
+      "ci": {
+        "correct": [
+          174,
+          966
+        ],
+        "effectiveWpm": [
+          1.1788,
+          8.3533
+        ],
+        "inserted": [
+          855,
+          1499
+        ],
+        "missed": [
+          1545,
+          2425
+        ],
+        "substituted": [
+          6,
+          96
+        ],
+        "unmatched": [
+          725,
+          1338
+        ]
+      },
+      "correct": 612,
+      "effectiveWpm": 4.37565,
+      "inserted": 1211,
+      "missed": 1938,
+      "substituted": 56,
+      "unmatched": 1042
+    },
+    "2.0": {
+      "ci": {
+        "correct": [
+          174,
+          960
+        ],
+        "effectiveWpm": [
+          1.1788,
+          8.3533
+        ],
+        "inserted": [
+          855,
+          1499
+        ],
+        "missed": [
+          1545,
+          2425
+        ],
+        "substituted": [
+          6,
+          102
+        ],
+        "unmatched": [
+          725,
+          1338
+        ]
+      },
+      "correct": 609,
+      "effectiveWpm": 4.35083,
+      "inserted": 1211,
+      "missed": 1938,
+      "substituted": 59,
+      "unmatched": 1042
+    },
+    "4.0": {
+      "ci": {
+        "correct": [
+          179,
+          947
+        ],
+        "effectiveWpm": [
+          1.2106,
+          8.2918
+        ],
+        "inserted": [
+          855,
+          1499
+        ],
+        "missed": [
+          1545,
+          2425
+        ],
+        "substituted": [
+          2,
+          114
+        ],
+        "unmatched": [
+          725,
+          1338
+        ]
+      },
+      "correct": 604,
+      "effectiveWpm": 4.30955,
+      "inserted": 1211,
+      "missed": 1938,
+      "substituted": 64,
+      "unmatched": 1042
+    }
+  },
+  "emitted": 1879,
+  "gain": 0.0,
+  "observedXY": 1879,
+  "oracleExtraBytes": 152,
+  "oraclePersonalScalars": 673,
+  "pairedCorrect95": [
+    0.0,
+    0.0
+  ],
+  "pairedWpm95": [
+    0.0,
+    0.0
+  ],
+  "selection": {
+    "coefficients": [
+      -2.9236271381378174,
+      1.8189207315444946,
+      0.15226754546165466,
+      -1.0933929681777954,
+      -0.36408716440200806,
+      0.267183393239975,
+      -0.309864342212677,
+      -0.276725709438324
+    ],
+    "config": {
+      "encoder": "lane-e",
+      "gate": 0.93,
+      "head": "event-shape",
+      "proposal": "peak"
+    },
+    "conservative": 40,
+    "online": false,
+    "threshold": 16,
+    "updateAt": 0.35
+  },
+  "source": "fd512974de6852ccedb2c18b25601936283fe307e5d4c7041a9fee9430633881",
+  "split": "val",
+  "supportedGroups": 113,
+  "targets": 2606
+}

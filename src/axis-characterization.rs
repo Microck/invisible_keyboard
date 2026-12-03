@@ -11,14 +11,13 @@ use crate::{
         HandAxisCharacterization, ManifestHand, PositiveYDirection, SensorAxisCharacterization,
         format_id128, format_sha256, is_proper_axis_map, maximum_axis_residual,
     },
-    protocol::{ALL_SENSORS_VALID, SENSOR_COUNT, SensorFrame},
+    protocol::{SENSOR_COUNT, SensorFrame},
     session::{FinalizedSession, SessionReader},
 };
 
 pub const SAMPLES_PER_FACE: usize =
     AXIS_CHARACTERIZATION_CRITERIA.minimum_samples_per_face as usize;
 pub const FACES_PER_SENSOR: usize = 6;
-pub const RECORDS_PER_HAND: usize = SAMPLES_PER_FACE * FACES_PER_SENSOR * SENSOR_COUNT;
 
 /// Identify the real reducer executable and UTC completion time, without
 /// asking the operator to supply a build identity or spawning a shell.
@@ -298,7 +297,9 @@ struct FaceSamples {
     minimum: [i16; 3],
     maximum: [i16; 3],
     first_time_us: u64,
-    previous: Option<(u32, u64, u64)>,
+    integrity: crate::decoder::FrameIntegrity,
+    frame_count: u32,
+    last_time_us: u64,
 }
 
 impl FaceSamples {
@@ -309,15 +310,23 @@ impl FaceSamples {
             minimum: [i16::MAX; 3],
             maximum: [i16::MIN; 3],
             first_time_us: 0,
-            previous: None,
+            integrity: crate::decoder::FrameIntegrity::default(),
+            frame_count: 0,
+            last_time_us: 0,
         }
     }
 
     fn push(&mut self, frame: &SensorFrame, sensor_index: usize) -> io::Result<()> {
-        if frame.valid_sensor_mask != ALL_SENSORS_VALID || frame.flags != 0 {
-            return Err(invalid(
-                "axis face has invalid sensors or an acquisition/clock fault",
-            ));
+        self.integrity
+            .observe(frame)
+            .map_err(|error| invalid(format!("invalid axis face frame: {error:?}")))?;
+        if self.frame_count == 0 {
+            self.first_time_us = frame.device_time_us;
+        }
+        self.frame_count += 1;
+        self.last_time_us = frame.device_time_us;
+        if frame.repeated(sensor_index) {
+            return Ok(());
         }
         let sensor = frame.sensors[sensor_index];
         if sensor
@@ -334,22 +343,6 @@ impl FaceSamples {
                 "axis face moved or clipped; reposition and restart capture",
             ));
         }
-        let sample_time = frame
-            .device_time_us
-            .checked_add_signed(i64::from(sensor.sample_time_offset_us))
-            .ok_or_else(|| invalid("axis sample timestamp is outside the device epoch"))?;
-        if let Some((sequence, device_time, previous_sample)) = self.previous {
-            if frame.sequence != sequence.wrapping_add(1)
-                || frame.device_time_us <= device_time
-                || sample_time <= previous_sample
-            {
-                return Err(invalid(
-                    "axis face has a sequence gap or nonadvancing timestamp",
-                ));
-            }
-        } else {
-            self.first_time_us = frame.device_time_us;
-        }
         for (axis, value) in sensor.acceleration.into_iter().enumerate() {
             self.sums[axis] += i64::from(value);
             self.minimum[axis] = self.minimum[axis].min(value);
@@ -359,14 +352,11 @@ impl FaceSamples {
             }
         }
         self.count += 1;
-        self.previous = Some((frame.sequence, frame.device_time_us, sample_time));
         Ok(())
     }
 
     fn finish(self, face_index: usize) -> io::Result<AxisFaceMean> {
-        if self.count != SAMPLES_PER_FACE
-            || self.previous.expect("nonempty face").1 - self.first_time_us < 2_900_000
-        {
+        if self.count != SAMPLES_PER_FACE || self.last_time_us - self.first_time_us < 2_900_000 {
             return Err(invalid(
                 "axis face needs 600 samples spanning at least 2.9 seconds",
             ));
@@ -374,6 +364,7 @@ impl FaceSamples {
         Ok(AxisFaceMean {
             face: AXIS_FACE_ORDER[face_index],
             sample_count: SAMPLES_PER_FACE as u32,
+            frame_count: self.frame_count,
             mean_acceleration_lsb: self.sums.map(|sum| (sum / SAMPLES_PER_FACE as i64) as i32),
         })
     }
@@ -433,9 +424,7 @@ pub fn derive_axes(
         ));
     }
     let expected = candidate.expected_controllers();
-    if session.summary().total_records != (expected.len() * RECORDS_PER_HAND) as u64 {
-        return Err(invalid("axis session has missing or extra pose records"));
-    }
+
     let mut reader = SessionReader::new(session);
     let mut hands = Vec::with_capacity(expected.len());
     let mut previous_host = None;
@@ -449,7 +438,7 @@ pub fn derive_axes(
             let mut means = Vec::with_capacity(FACES_PER_SENSOR);
             for face_index in 0..FACES_PER_SENSOR {
                 let mut samples = FaceSamples::new();
-                for _ in 0..SAMPLES_PER_FACE {
+                while samples.count < SAMPLES_PER_FACE {
                     let record = reader
                         .next_record()
                         .map_err(invalid)?
@@ -538,6 +527,7 @@ mod tests {
                 AxisFaceMean {
                     face: AXIS_FACE_ORDER[face],
                     sample_count: 600,
+                    frame_count: 600,
                     mean_acceleration_lsb: std::array::from_fn(|column| {
                         i32::from(matrix[row * 3 + column]) * gravity
                     }),

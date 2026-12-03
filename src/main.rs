@@ -375,10 +375,11 @@ fn print_layout(output: &mut impl Write) -> io::Result<()> {
     writeln!(output, "reserved_positions={RESERVED_POSITION_COUNT}")?;
     for (index, slot) in all_slots().iter().enumerate() {
         let usage = slot.usage.map_or("reserved", |_| slot.label);
+        let [x, y] = slot.center_mm();
         writeln!(
             output,
-            "slot {index:02} hand={:?} finger={:?} finger_slot={} usage={usage}",
-            slot.position.hand, slot.position.finger, slot.position.slot
+            "slot {index:02} hand={:?} finger={:?} finger_slot={} usage={usage} label={} x_mm={x:.4} y_mm={y:.4}",
+            slot.position.hand, slot.position.finger, slot.position.slot, slot.label
         )?;
     }
     Ok(())
@@ -1381,6 +1382,18 @@ fn record_sources(
     writeln!(output, "path={session_path}")?;
     writeln!(output, "total_records={}", summary.total_records)?;
     writeln!(output, "invalid_records={}", summary.invalid_records)?;
+    for (hand, stream) in [("left", &summary.left), ("right", &summary.right)] {
+        writeln!(
+            output,
+            "{hand}_repeated_samples={:?}",
+            stream.repeats.repeated_samples
+        )?;
+        writeln!(
+            output,
+            "{hand}_max_repeat_age_us={}",
+            stream.repeats.max_repeat_age_us
+        )?;
+    }
     writeln!(output, "left_received={}", summary.left.received)?;
     writeln!(output, "right_received={}", summary.right.received)?;
     writeln!(
@@ -2772,6 +2785,18 @@ fn replay_calibrated(arguments: &[String], output: &mut impl Write) -> Result<()
     writeln!(output, "decoded_frames={}", report.decoded_frames)?;
     writeln!(output, "left_frames={}", report.left_frames)?;
     writeln!(output, "right_frames={}", report.right_frames)?;
+    for (hand, repeats) in ["left", "right"].into_iter().zip(&report.repeats) {
+        writeln!(
+            output,
+            "{hand}_repeated_samples={:?}",
+            repeats.repeated_samples
+        )?;
+        writeln!(
+            output,
+            "{hand}_max_repeat_age_us={}",
+            repeats.max_repeat_age_us
+        )?;
+    }
     writeln!(output, "invalid_candidates={}", report.invalid_candidates)?;
     writeln!(output, "reordered_records={}", report.reordered_records)?;
     writeln!(output, "decisions={}", report.decisions)?;

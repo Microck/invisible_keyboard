@@ -1,0 +1,25 @@
+{
+  "name": "LSM6DS3TR-C",
+  "source": "https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf",
+  "odrHz": 208,
+  "bandwidthHz": 52,
+  "accel": {
+    "range": 4,
+    "lsb": 0.000122,
+    "noiseDensity": 9e-05,
+    "offset": 0.04,
+    "offsetPerC": 0.0005,
+    "gainPerC": 0.0001,
+    "biasInstability": 0
+  },
+  "gyro": {
+    "range": 1000,
+    "lsb": 0.035,
+    "noiseDensity": 0.005,
+    "offset": 3,
+    "offsetPerC": 0.05,
+    "gainPerC": 7e-05,
+    "biasInstability": 0
+  },
+  "filterSource": "ST AN5130 Tables 8, 9 and 11. Rev-A uses its register-selected chain; bandwidthHz is the legacy profile field."
+}

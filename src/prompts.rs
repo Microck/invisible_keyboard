@@ -5,12 +5,12 @@ use std::{error::Error, fmt};
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    calibration_capture::CONTACT_REARM_WINDOWS,
     layout::{
         Hand, KeyUsage, PHYSICAL_POSITION_COUNT, PhysicalPosition, all_slots,
         keyboard_warm_start_eligible, position_for_label, position_for_usage, position_index,
     },
     manifest::{format_lower_hex, format_sha256, parse_sha256, sha256},
-    pipeline::REARM_IDLE_WINDOWS,
 };
 
 /// Frozen prompt-corpus identity stored in acquisition and model artifacts.
@@ -261,8 +261,8 @@ pub const SURFACE_RESPONSE_WINDOW_START_NS: i64 = 0;
 /// Hardware trials must confirm or replace this human-response allowance.
 pub const SURFACE_RESPONSE_WINDOW_END_NS: i64 = 1_500_000_000;
 
-/// Frozen number of idle decoder windows required after each response window.
-pub const SURFACE_REARM_IDLE_WINDOWS: u8 = REARM_IDLE_WINDOWS;
+/// Frozen number of idle calibration contact windows required after each response window.
+pub const SURFACE_REARM_IDLE_WINDOWS: u8 = CONTACT_REARM_WINDOWS;
 
 /// The version 1 plan binds rearm timing to the 200 Hz software baseline.
 pub const SURFACE_REARM_GUARD_NS: u64 = 20_000_000;

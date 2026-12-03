@@ -1,6 +1,6 @@
 {
-  "schema": "invisible-keyboard-acquisition-template-v4",
-  "layout_id": "invisible-keyboard-core28-v1",
+  "schema": "invisible-keyboard-acquisition-template-v5",
+  "layout_id": "invisible-keyboard-core28-v2",
   "protocol_version": 2,
   "hands": [
     {
@@ -137,6 +137,7 @@
   "filter_profile": "gate0-raw-v1",
   "i2c_bus_hz": 400000,
   "nominal_period_us": 5000,
+  "repeat_age_limit_us": 10000,
   "prompt_corpus_sha256": "4441bf5853bbcc57d564eb229d2491741ea59f86cc9de9462d062424473eb4e2",
   "study_id": "guided-current-mount-calibration",
   "split_id": "locked-before-held-out-validation",

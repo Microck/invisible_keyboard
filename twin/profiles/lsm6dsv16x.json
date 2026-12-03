@@ -1,0 +1,24 @@
+{
+  "name": "LSM6DSV16X",
+  "source": "https://www.st.com/resource/en/datasheet/lsm6dsv16x.pdf",
+  "odrHz": 240,
+  "bandwidthHz": 60.0,
+  "accel": {
+    "range": 4,
+    "lsb": 0.000122,
+    "noiseDensity": 6e-05,
+    "offset": 0,
+    "offsetPerC": 0,
+    "gainPerC": 0,
+    "biasInstability": 0
+  },
+  "gyro": {
+    "range": 1000,
+    "lsb": 0.035,
+    "noiseDensity": 0.0028,
+    "offset": 0,
+    "offsetPerC": 0,
+    "gainPerC": 0,
+    "biasInstability": 0
+  }
+}

@@ -329,3 +329,30 @@ fn quiesce_encoders_and_decoders_reject_zero_identities() {
         Err(QuiesceRecordError::ChecksumMismatch { .. })
     ));
 }
+
+#[test]
+fn repeat_preserves_the_source_time_and_six_axes() {
+    use invisible_keyboard::{
+        decoder::TapWindow,
+        protocol::{REPEAT_AGE_LIMIT_US, REPEAT_SHIFT},
+    };
+    let prior = example_frame(Hand::Left);
+    let mut next = prior;
+    next.sequence += 1;
+    next.device_time_us += u64::from(REPEAT_AGE_LIMIT_US);
+    next.flags = 1 << REPEAT_SHIFT;
+    next.sensors[0].sample_time_offset_us = -(REPEAT_AGE_LIMIT_US as i16);
+    assert_eq!(decode_frame(&encode_frame(&next).unwrap()).unwrap(), next);
+    assert!(TapWindow::new(vec![prior, next]).is_ok());
+    let mut changed = next;
+    changed.sensors[0].angular_velocity[1] += 1;
+    assert!(TapWindow::new(vec![prior, changed]).is_err());
+    changed = next;
+    changed.flags = 0;
+    assert!(TapWindow::new(vec![prior, changed]).is_err());
+    next.sensors[0].sample_time_offset_us -= 1;
+    assert_eq!(encode_frame(&next), Err(FrameError::InvalidRepeat(0)));
+    next.sensors[0].sample_time_offset_us = -1;
+    next.valid_sensor_mask &= !1;
+    assert_eq!(encode_frame(&next), Err(FrameError::InvalidRepeat(0)));
+}

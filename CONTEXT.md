@@ -1,23 +1,26 @@
 # Invisible keyboard domain context
 
+At an ordinary 200 Hz snapshot, Rev-A may repeat a sensor's last committed conversion if its original INT1 edge is at most 10 ms old. The frame preserves the axes and edge time and sets that sensor's REPEAT bit. Gate 0A qualifies the limit on the rig by measuring from each preceding INT1 edge to the next conversion's commit. [Wire contract](docs/implementation/wire-protocol-v2.md#sensor-cadence-and-latest-sample-decimation)
+
 ## Current project decision
 
 The current product is a personal calibrated, wearable-only Core-28 keyboard
 for passive unmarked surfaces. It uses five finger IMUs and one dorsal reference
-IMU per hand, familiar split-QWERTY assignments, exact A-Z plus Space and
-Backspace output, and no language model. A normal keyboard supplies temporary
-setup labels; it is not required during invisible typing.
+IMU per hand and a row-staggered US QWERTY layout. Core-28 emits A-Z, Space,
+and Backspace without a language model. A regular keyboard supplies labels
+during setup. The user removes it for surface typing.
 
-The physical manifest remains a 34-position grid. Core-28 enables A-Z, Space,
-and Backspace. Semicolon, Comma, Period, Slash, left outer thumb, and right
-outer thumb are reserved negative positions that emit nothing and preserve a
-versioned future expansion path. Core-34 names only the possible future output
-set after those reserved positions pass their own physical gates.
+Adjacent key centers are 19.05 mm apart along a row. A sits a quarter pitch
+right of Q, Z another half pitch right of A. B belongs to the left index.
+On the spacebar row, the left thumb taps below V for Backspace and the right
+thumb taps below N for Space. The outer thumb targets below C and M, plus
+semicolon, comma, period, and slash, are the six no-key positions.
 
-LapCal is a hard evidence reference for the 34-slot per-finger topology and
-packed group/bit ordering. It does not supply metric key geometry or this
-project's logical Core-28 map. The implementation is independently written
-under a no-artifact-reuse policy; it does not claim a formal clean-room process.
+LapCal documents 17 slots per hand and their packed finger groups. This
+project keeps the finger/slot identities and defines its own metric centers
+and outputs. Core-34 names a possible future expansion that requires separate
+physical evidence. This project implements the layout independently under
+its no-artifact-reuse policy and makes no formal clean-room claim.
 
 Use the [reference architecture](docs/implementation/reference-architecture.md)
 for the product contract and the
@@ -40,7 +43,11 @@ observation must then identify exactly one expected hand and finger. No
 contact, the wrong hand or finger, and multiple contacts are explicit rejected
 observations. Keyboard warm start is a non-admission signal precheck. Disjoint
 passive-surface fitting, threshold selection, and held-out evidence decide the
-saved validation result. Physical separability remains unproved until the
+saved validation result. In live use, each hand compares its last 16 frames
+with its own calibrated tap shapes. The next frame confirms a similarity peak
+of at least 0.90. The hand can commit again after 60 ms of continuous motion.
+At each commit, the personal ridge model selects the acting finger and
+the slot classifier ranks that finger’s positions. Physical separability remains unproved until the
 specified rig is built and measured.
 
 The persisted success state is `CalibrationPhase::ValidationPassed`, serialized

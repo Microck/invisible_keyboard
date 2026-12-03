@@ -355,10 +355,13 @@ def fixture_recorder(path: Path, mode: str) -> Path:
                 "source_session_sha256": sha(session),
                 "raw_capture_sha256": sidecar_value["raw_capture_sha256"],
                 "capture_sidecar_sha256": sha(sidecar),
-                "criteria": {{"deterministic_quiesce": "pass"}},
+                "criteria": {{"deterministic_quiesce": "pass", "repeat_age_operating_limit": "pass"}},
                 "trace": {{
                     "schema": "{finalize.TRACE_SCHEMA}",
                     "metrics": {{
+                        "repeated_selections": [0] * 6,
+                        "max_period_plus_commit_latency_ticks": [14521] * 6,
+                        "period_plus_commit_latency_histogram": [[0] * 7 + [1] + [0] * 8] * 6,
                         "final_sequence": 7,
                         "final_d8_rise_sample": 100,
                         "final_d8_fall_sample": 110,

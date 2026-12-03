@@ -8,6 +8,9 @@
 #include <zephyr/device.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/gpio/gpio_nrf.h>
+#include <nrfx_gpiote.h>
+#include <helpers/nrfx_gppi.h>
 #include <zephyr/drivers/i2c.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/kernel.h>
@@ -39,7 +42,6 @@ enum {
   SENSOR_WORK_QUEUE_PRIORITY = 0,
   SENSOR_WORK_QUEUE_STACK_SIZE = 1536,
   SENSOR_STARTUP_DELAY_MS = 20,
-  TCA9548A_SETTLE_US = 10,
   UART_RX_CHUNK_LEN = 32,
 };
 
@@ -120,25 +122,30 @@ static uint64_t now_us(void) {
   return k_ticks_to_us_floor64(k_uptime_ticks());
 }
 
-static bool set_mux_mask(void *context, uint8_t mask) {
-  const struct device *device = context;
-  if (i2c_write(device, &mask, sizeof(mask), IKB_TCA9548A_ADDRESS) != 0) {
-    return false;
-  }
-  k_busy_wait(TCA9548A_SETTLE_US);
-  uint8_t readback = 0U;
-  return i2c_read(device, &readback, sizeof(readback),
-                  IKB_TCA9548A_ADDRESS) == 0 &&
-         readback == mask;
+/* Three dedicated edge-capture channels and one software capture per
+ * timer. Each age uses one counter, so the two timers need no shared epoch. */
+static NRF_TIMER_Type *edge_timer(uint8_t sensor) {
+  return sensor < 3U ? NRF_TIMER3 : NRF_TIMER4;
 }
 
-static bool select_channel(void *context, uint8_t channel) {
-  return channel < IKB_SENSOR_COUNT &&
-         set_mux_mask(context, (uint8_t)BIT(channel));
+static uint64_t snapshot_time_upper_us(void) {
+  return k_ticks_to_us_ceil64(k_uptime_ticks() + 1);
 }
 
-static bool deselect_all(void *context) {
-  return set_mux_mask(context, 0U);
+static uint64_t captured_edge_time_us(uint8_t sensor) {
+  NRF_TIMER_Type *timer = edge_timer(sensor);
+  const uint64_t uptime_floor_us = now_us();
+  timer->TASKS_CAPTURE[3] = 1U;
+  return ikb_edge_time_lower_us(uptime_floor_us, timer->CC[sensor % 3U],
+                                timer->CC[3]);
+}
+
+static bool write_mux(void *context, uint8_t mask) {
+  return i2c_write(context, &mask, sizeof(mask), IKB_TCA9548A_ADDRESS) == 0;
+}
+
+static bool read_mux(void *context, uint8_t *mask) {
+  return i2c_read(context, mask, sizeof(*mask), IKB_TCA9548A_ADDRESS) == 0;
 }
 
 static bool write_register(void *context, uint8_t register_address,
@@ -166,8 +173,8 @@ static void delay_us(void *context, uint32_t delay) {
 
 static const ikb_sensor_bus_t sensor_bus = {
     .context = (void *)DEVICE_DT_GET(IKB_I2C_NODE),
-    .select_channel = select_channel,
-    .deselect_all = deselect_all,
+    .write_mux = write_mux,
+    .read_mux = read_mux,
     .write_register = write_register,
     .read_register = read_register,
     .read_registers = read_registers,
@@ -305,7 +312,7 @@ static void data_ready_handler(const struct device *port,
   ARG_UNUSED(pins);
   sensor_context_t *sensor =
       CONTAINER_OF(callback, sensor_context_t, gpio_callback);
-  const uint64_t edge_time_us = now_us();
+  const uint64_t edge_time_us = captured_edge_time_us(sensor->index);
   bool acquisition_fault = false;
 
   k_spinlock_key_t glue_key = k_spin_lock(&glue_policy_lock);
@@ -762,6 +769,14 @@ static bool initialize_identity(void) {
 }
 
 static int initialize_sensor_inputs(void) {
+  for (uint8_t bank = 0U; bank < 2U; ++bank) {
+    NRF_TIMER_Type *timer = edge_timer(bank * 3U);
+    timer->MODE = TIMER_MODE_MODE_Timer;
+    timer->BITMODE = TIMER_BITMODE_BITMODE_32Bit;
+    timer->PRESCALER = 4U; /* 16 MHz / 16 */
+    timer->TASKS_CLEAR = 1U;
+    timer->TASKS_START = 1U;
+  }
   for (uint8_t sensor_index = 0U; sensor_index < IKB_SENSOR_COUNT;
        ++sensor_index) {
     sensor_context_t *sensor = &sensors[sensor_index];
@@ -786,6 +801,19 @@ static int initialize_sensor_inputs(void) {
     if (error != 0) {
       return error;
     }
+    const nrfx_gpiote_t *gpiote = gpio_nrf_gpiote_by_port_get(sensor->drdy.port);
+    const uint32_t pin = sensor->drdy.pin + (sensor->drdy.port == gpio0 ? 0U : 32U);
+    uint8_t channel;
+    if (nrfx_gpiote_channel_get(gpiote, pin, &channel) != 0) {
+      return -ENODEV;
+    }
+    const uint32_t event = nrfx_gpiote_in_event_address_get(gpiote, pin);
+    const uint32_t task = (uint32_t)&edge_timer(sensor_index)->TASKS_CAPTURE[sensor_index % 3U];
+    nrfx_gppi_handle_t link;
+    if (nrfx_gppi_conn_alloc(event, task, &link) != 0) {
+      return -ENOMEM;
+    }
+    nrfx_gppi_conn_enable(link);
   }
   return 0;
 }
@@ -880,7 +908,8 @@ int main(void) {
     glue_key = k_spin_lock(&glue_policy_lock);
     k_spinlock_key_t snapshot_key = k_spin_lock(&sample_cache_lock);
     const bool snapshot_ok = ikb_sample_cache_snapshot(
-        &sample_cache, aggregate_snapshot.samples, &snapshot_analyzer_marker);
+        &sample_cache, snapshot_time_upper_us, aggregate_snapshot.samples,
+        &snapshot_analyzer_marker);
     k_spin_unlock(&sample_cache_lock, snapshot_key);
     k_spin_unlock(&glue_policy_lock, glue_key);
     if (!snapshot_ok) {

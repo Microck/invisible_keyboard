@@ -349,7 +349,7 @@ pub enum HardwareCalibrationEvent {
     },
     BeginArtifactFit(BlockId),
     ArtifactLocked(LockedArtifactIdentity),
-    SurfaceValidation(ValidationReport),
+    SurfaceValidation(Box<ValidationReport>),
     ElapsedSeconds(u32),
     HardwareFault(String),
 }
@@ -1341,7 +1341,7 @@ pub fn run_capture_calibration(
         validation_evidence.setup_seconds(),
     ))?;
     let snapshot = app.apply_hardware_event(HardwareCalibrationEvent::SurfaceValidation(
-        validated.report.clone(),
+        Box::new(validated.report.clone()),
     ))?;
 
     Ok(CaptureCalibrationRun {
@@ -1470,6 +1470,7 @@ fn passing_fixture_validation() -> ValidationReport {
         confusion.observe(TruthClass::Null, PredictionClass::Null);
     }
     ValidationReport::new(ValidationReportInput {
+        repeats: Default::default(),
         artifact_sha256: [0xa1; 32],
         acquisition_manifest_sha256: [0xb1; 32],
         evaluator_version: "simulated-surface-evaluator-v1".to_owned(),
@@ -1530,7 +1531,7 @@ fn snapshot_from_state(state: &CalibrationAppState) -> CalibrationSnapshot {
     let surface_target = state.surface_target.clone().unwrap_or_else(|| {
         surface_position
             .and_then(|position| {
-                slot_for_position(position).map(|slot| format!("Tap {}", slot.label))
+                slot_for_position(position).map(|slot| format!("Tap {}", slot.cue_label()))
             })
             .unwrap_or_else(|| "Surface block complete".to_owned())
     });
@@ -1771,29 +1772,23 @@ pub fn frontend_html(token: &str) -> String {
 fn surface_layout_html(targetable: bool) -> String {
     use std::fmt::Write as _;
 
-    let mut html = String::new();
-    let row_count = all_slots()
-        .iter()
-        .map(|slot| slot.display_row)
-        .max()
-        .map_or(0, |row| row.saturating_add(1));
-    let column_count = all_slots()
-        .iter()
-        .map(|slot| slot.display_column)
-        .max()
-        .map_or(0, |column| column.saturating_add(1));
-    for row in 0..row_count {
-        html.push_str("<div class=\"keyboard-row\" role=\"row\">");
-        for column in 0..column_count {
-            let Some(slot) = all_slots()
-                .iter()
-                .find(|slot| slot.display_row == row && slot.display_column == column)
-            else {
-                html.push_str(
-                    "<span class=\"keyboard-position empty\" aria-hidden=\"true\"></span>",
-                );
-                continue;
-            };
+    let mut slots = *all_slots();
+    slots.sort_unstable_by_key(|slot| (slot.row, slot.x_quarters));
+    let width = slots.iter().map(|slot| slot.x_quarters + 4).max().unwrap();
+    let mut html = format!("<colgroup span=\"{width}\"></colgroup><tbody>");
+    for row in slots.chunk_by(|a, b| a.row == b.row) {
+        html.push_str("<tr role=\"row\">");
+        let mut next_quarter = 0;
+        for slot in row {
+            if slot.x_quarters > next_quarter {
+                write!(
+                    html,
+                    "<td colspan=\"{}\" aria-hidden=\"true\"></td>",
+                    slot.x_quarters - next_quarter
+                )
+                .expect("writing to a String cannot fail");
+            }
+            next_quarter = slot.x_quarters + 4;
             let label = slot.label;
             let hand = hand_name(slot.position.hand);
             let finger = finger_name(slot.position.finger);
@@ -1812,7 +1807,7 @@ fn surface_layout_html(targetable: bool) -> String {
             } else {
                 ""
             };
-            let spoken_label = surface_position_spoken_label(label);
+            let spoken_label = slot.cue_label();
             let behavior = if slot.usage.is_none() {
                 "reserved negative example, emits no key"
             } else {
@@ -1820,13 +1815,14 @@ fn surface_layout_html(targetable: bool) -> String {
             };
             write!(
                 html,
-                "<span class=\"keyboard-position{reserved_class}\" role=\"gridcell\"{target_attribute} aria-label=\"{spoken_label} position, {hand} {finger}, {behavior}\"><span class=\"position-label\">{}</span><span class=\"position-owner\">{hand} {finger}</span>{output}</span>",
-                surface_position_text(label),
+                "<td colspan=\"4\" class=\"keyboard-position{reserved_class}\" role=\"gridcell\"{target_attribute} aria-label=\"{spoken_label}, {hand} {finger}, {behavior}\"><span class=\"keycap\"><span class=\"position-label\">{}</span><span class=\"position-owner\">{hand} {finger}</span>{output}</span></td>",
+                keycap_legend(label),
             )
             .expect("writing to a String cannot fail");
         }
-        html.push_str("</div>");
+        html.push_str("</tr>");
     }
+    html.push_str("</tbody>");
     html
 }
 
@@ -1856,11 +1852,10 @@ fn ownership_layout_html() -> String {
                 .iter()
                 .filter(|slot| slot.position.hand == hand && slot.position.finger == finger)
                 .map(|slot| {
-                    let label = surface_position_text(slot.label);
-                    if slot.usage.is_none() {
-                        format!("{label} (reserved)")
+                    if slot.usage.is_some() {
+                        slot.label.to_owned()
                     } else {
-                        label.to_owned()
+                        format!("{} (reserved)", keycap_legend(slot.label))
                     }
                 })
                 .collect::<Vec<_>>()
@@ -1890,20 +1885,9 @@ const fn finger_name(finger: Finger) -> &'static str {
     }
 }
 
-fn surface_position_spoken_label(label: &str) -> &str {
+fn keycap_legend(label: &str) -> &str {
     match label {
-        "semicolon" => "semicolon",
-        "comma" => "comma",
-        "period" => "period",
-        "slash" => "slash",
-        "left-outer-thumb" => "left outer thumb",
-        "right-outer-thumb" => "right outer thumb",
-        _ => label,
-    }
-}
-
-fn surface_position_text(label: &str) -> &str {
-    match label {
+        "Backspace" => "Bksp",
         "semicolon" => ";",
         "comma" => ",",
         "period" => ".",

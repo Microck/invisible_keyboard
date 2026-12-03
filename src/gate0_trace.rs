@@ -267,6 +267,11 @@ pub struct Gate0TraceMetrics {
     pub int1_edges: [u64; SENSOR_COUNT],
     pub completed_reads: [u64; SENSOR_COUNT],
     pub committed_reads: [u64; SENSOR_COUNT],
+    pub repeated_selections: [u64; SENSOR_COUNT],
+    pub max_repeat_age_ticks: u64,
+    pub max_period_plus_commit_latency_ticks: [u64; SENSOR_COUNT],
+    /// One-millisecond bins; the final bin also includes all larger values.
+    pub period_plus_commit_latency_histogram: [[u64; 16]; SENSOR_COUNT],
     pub selected_reads: [u64; SENSOR_COUNT],
     pub linked_reads: [u64; SENSOR_COUNT],
     pub host_dropped_reads: [u64; SENSOR_COUNT],
@@ -337,6 +342,8 @@ pub enum Gate0TraceViolationCode {
     MarkerWidth,
     MissingSelectedRead,
     StaleOrWrongPayload,
+    RepeatFlagMismatch,
+    RepeatAgeLimitExceeded,
     SessionFrameNotClean,
     SessionFrameIdentityMismatch,
     SessionSampleTimeMismatch,
@@ -482,6 +489,13 @@ impl Gate0TraceEvidence {
     #[must_use]
     pub const fn metrics(&self) -> &Gate0TraceMetrics {
         &self.metrics
+    }
+
+    pub fn repeat_age_qualified(&self, limit_us: u32) -> bool {
+        self.metrics
+            .max_period_plus_commit_latency_ticks
+            .iter()
+            .all(|&max| max > 0 && max <= u64::from(limit_us) * TICKS_PER_MICROSECOND)
     }
 
     /// Maximum analyzer-derived spread rounded up to whole microseconds.
@@ -922,7 +936,7 @@ enum ReadState {
     AwaitingD9(CompletedRead),
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 struct CompletedRead {
     sensor_index: usize,
     edge_tick: u64,
@@ -1048,6 +1062,8 @@ struct TraceReducer {
     pending_edges: [Option<PendingEdge>; SENSOR_COUNT],
     pending_count: u8,
     read_state: ReadState,
+    previously_selected: [Option<CompletedRead>; SENSOR_COUNT],
+    last_committed_edge: [Option<u64>; SENSOR_COUNT],
     cache: [Option<CompletedRead>; SENSOR_COUNT],
     d8_rise_tick: Option<u64>,
     d9_rise_tick: Option<u64>,
@@ -1078,6 +1094,8 @@ impl TraceReducer {
             pending_edges: [None; SENSOR_COUNT],
             pending_count: 0,
             read_state: ReadState::Idle,
+            previously_selected: [None; SENSOR_COUNT],
+            last_committed_edge: [None; SENSOR_COUNT],
             cache: std::array::from_fn(|_| None),
             d8_rise_tick: None,
             d9_rise_tick: None,
@@ -1658,6 +1676,24 @@ impl TraceReducer {
     fn commit_read(&mut self, completed: CompletedRead, tick: u64) {
         let sensor_index = completed.sensor_index;
         self.metrics.committed_reads[sensor_index] += 1;
+        if let Some(previous_edge) =
+            self.last_committed_edge[sensor_index].replace(completed.edge_tick)
+        {
+            // In a clean trace each INT1 edge has exactly one D9 fall. The
+            // elapsed time from the prior INT1 to this D9 is period + latency.
+            let elapsed = tick.saturating_sub(previous_edge);
+            let maximum = &mut self.metrics.max_period_plus_commit_latency_ticks[sensor_index];
+            *maximum = (*maximum).max(elapsed);
+            let bin = (elapsed / (1_000 * TICKS_PER_MICROSECOND)).min(15) as usize;
+            self.metrics.period_plus_commit_latency_histogram[sensor_index][bin] += 1;
+            if elapsed > u64::from(crate::protocol::REPEAT_AGE_LIMIT_US) * TICKS_PER_MICROSECOND {
+                self.violate(
+                    Gate0TraceViolationCode::RepeatAgeLimitExceeded,
+                    tick,
+                    Some(sensor_index),
+                );
+            }
+        }
         let commit_delay = tick.saturating_sub(completed.completed_tick);
         self.metrics.max_i2c_to_d9_commit_ticks =
             self.metrics.max_i2c_to_d9_commit_ticks.max(commit_delay);
@@ -1769,7 +1805,7 @@ impl TraceReducer {
                     None,
                 );
             }
-            if frame.flags != 0 || frame.valid_sensor_mask != ALL_SENSORS_VALID {
+            if frame.fault_flags() != 0 || frame.valid_sensor_mask != ALL_SENSORS_VALID {
                 self.violate(Gate0TraceViolationCode::SessionFrameNotClean, tick, None);
             }
             self.select_cache(tick, Some(&frame));
@@ -1819,7 +1855,9 @@ impl TraceReducer {
     fn select_cache(&mut self, tick: u64, frame: Option<&SensorFrame>) {
         let mut selected_ticks = [None; SENSOR_COUNT];
         for (sensor_index, selected_tick) in selected_ticks.iter_mut().enumerate() {
-            let Some(selected) = self.cache[sensor_index].take() else {
+            let new_read = self.cache[sensor_index].take();
+            let repeat = new_read.is_none();
+            let Some(selected) = new_read.or(self.previously_selected[sensor_index]) else {
                 self.violate(
                     Gate0TraceViolationCode::MissingSelectedRead,
                     tick,
@@ -1827,10 +1865,22 @@ impl TraceReducer {
                 );
                 continue;
             };
-            self.metrics.selected_reads[sensor_index] += 1;
+            self.previously_selected[sensor_index] = Some(selected);
+            if repeat {
+                self.metrics.repeated_selections[sensor_index] += 1;
+            } else {
+                self.metrics.selected_reads[sensor_index] += 1;
+            }
             *selected_tick = Some(selected.edge_tick);
             if let Some(frame) = frame {
-                self.metrics.linked_reads[sensor_index] += 1;
+                self.metrics.linked_reads[sensor_index] += u64::from(!repeat);
+                if repeat != frame.repeated(sensor_index) {
+                    self.violate(
+                        Gate0TraceViolationCode::RepeatFlagMismatch,
+                        tick,
+                        Some(sensor_index),
+                    );
+                }
                 if selected.motion != sensor_motion_bytes(frame.sensors[sensor_index]) {
                     self.violate(
                         Gate0TraceViolationCode::StaleOrWrongPayload,
@@ -1839,12 +1889,18 @@ impl TraceReducer {
                     );
                 }
             } else {
-                self.metrics.host_dropped_reads[sensor_index] += 1;
+                self.metrics.host_dropped_reads[sensor_index] += u64::from(!repeat);
             }
             let age = tick.saturating_sub(selected.edge_tick);
             self.metrics.max_selected_sample_age_ticks =
                 self.metrics.max_selected_sample_age_ticks.max(age);
-            if age > MAX_SAMPLE_AGE_TICKS {
+            let limit = if repeat {
+                self.metrics.max_repeat_age_ticks = self.metrics.max_repeat_age_ticks.max(age);
+                u64::from(crate::protocol::REPEAT_AGE_LIMIT_US) * TICKS_PER_MICROSECOND
+            } else {
+                MAX_SAMPLE_AGE_TICKS
+            };
+            if age > limit {
                 self.violate(
                     Gate0TraceViolationCode::SelectedSampleTooOld,
                     tick,
@@ -3119,4 +3175,79 @@ fn validate_command(
         return Err(Gate0TraceError::InvalidSidecarField("command"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod repeat_tests {
+    use super::*;
+
+    #[test]
+    fn analyzer_proves_repeats_and_measures_the_preceding_edge_to_replacement_commit() {
+        let frame = SensorFrame {
+            hand: crate::layout::Hand::Left,
+            controller_id_sha256: [1; 32],
+            boot_id: [2; 16],
+            flags: 0,
+            valid_sensor_mask: ALL_SENSORS_VALID,
+            sequence: 0,
+            device_time_us: 20_000,
+            sensors: Default::default(),
+        };
+        let mut trace = TraceReducer::new(frame.identity(), 9, 0);
+        let edge = 20_000;
+        for sensor_index in 0..SENSOR_COUNT {
+            trace.int1_rise(edge, sensor_index);
+            trace.commit_read(
+                CompletedRead {
+                    sensor_index,
+                    edge_tick: edge,
+                    completed_tick: edge + 500,
+                    motion: [0; 12],
+                },
+                edge + 510,
+            );
+        }
+        trace.select_cache(edge + 1_000, Some(&frame));
+        let mut repeat = frame;
+        repeat.flags = crate::protocol::REPEAT_FLAGS;
+        trace.select_cache(edge + 11_000, Some(&repeat));
+        assert_eq!(trace.witnesses.violation_count, 0);
+        assert_eq!(trace.metrics.selected_reads, [1; SENSOR_COUNT]);
+        assert_eq!(trace.metrics.decimated_reads, [0; SENSOR_COUNT]);
+        assert_eq!(trace.metrics.repeated_selections, [1; SENSOR_COUNT]);
+        assert_eq!(trace.metrics.max_repeat_age_ticks, 11_000);
+
+        trace.select_cache(edge + 11_001, Some(&frame));
+        assert!(
+            trace
+                .witnesses
+                .violations
+                .iter()
+                .any(|v| v.code == Gate0TraceViolationCode::RepeatFlagMismatch)
+        );
+
+        let limit = u64::from(crate::protocol::REPEAT_AGE_LIMIT_US) * TICKS_PER_MICROSECOND;
+        trace.int1_rise(edge + 9_615, 0);
+        trace.commit_read(
+            CompletedRead {
+                sensor_index: 0,
+                edge_tick: edge + 9_615,
+                completed_tick: edge + limit - 1,
+                motion: [0; 12],
+            },
+            edge + limit + 1,
+        );
+        assert_eq!(
+            trace.metrics.max_period_plus_commit_latency_ticks[0],
+            limit + 1
+        );
+        assert_eq!(trace.metrics.period_plus_commit_latency_histogram[0][10], 1);
+        assert!(
+            trace
+                .witnesses
+                .violations
+                .iter()
+                .any(|v| v.code == Gate0TraceViolationCode::RepeatAgeLimitExceeded)
+        );
+    }
 }

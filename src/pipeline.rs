@@ -1,27 +1,135 @@
 //! Causal stream segmentation around the inspectable baseline decoder.
 
-use std::{collections::VecDeque, error::Error, fmt};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    error::Error,
+    fmt,
+};
+
+use serde::{Deserialize, Serialize};
 
 use crate::{
-    decoder::{AbstainReason, BorrowedTapWindow, Decision, DecisionKind, HandDecoder, WindowError},
-    layout::Hand,
-    protocol::SensorFrame,
+    decoder::{
+        BorrowedTapWindow, CalibrationExample, Decision, HandDecoder, WindowError, relative_vector,
+    },
+    layout::{Hand, PhysicalPosition},
+    protocol::{SENSOR_COUNT, SensorFrame},
 };
 
 /// Fixed causal context consumed by the baseline decoder at 200 Hz.
 pub const WINDOW_FRAMES: usize = 16;
 
-/// Post-trigger samples collected before committing one decision.
-pub const DECISION_DELAY_FRAMES: u8 = 3;
+/// Frames from the local similarity maximum to the classification window.
+pub const DECISION_DELAY_FRAMES: u8 = 1;
+/// Minimum separation between commits on the same hand.
+pub const REFRACTORY_FRAMES: u8 = 12;
+/// Minimum normalized similarity of an accepted tap shape.
+pub const CONTACT_SIMILARITY: f64 = 0.9;
+/// Tap amplitude variation admitted before the template score is attenuated.
+pub const CONTACT_GAIN_RANGE: f64 = 3.0;
 
-/// Consecutive idle windows required before another tap can fire.
-pub const REARM_IDLE_WINDOWS: u8 = 4;
+type TapShape = [f64; 24];
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum PipelineState {
-    Ready,
-    Pending { remaining: u8, candidate: Decision },
-    Suppressed { idle_windows: u8 },
+/// Four quarter-window means of the finger-minus-dorsal axes. Subtracting
+/// initial acceleration removes a fixed gravity offset. Angular rate already
+/// has a meaningful zero during a pause.
+fn tap_shape<'a>(len: usize, frame: impl Fn(usize) -> &'a SensorFrame, sensor: usize) -> TapShape {
+    let mut shape = [0.0; 24];
+    for bin in 0..4 {
+        let start = bin * len / 4;
+        let end = ((bin + 1) * len / 4).max(start + 1);
+        let mean = &mut shape[6 * bin..6 * bin + 6];
+        for i in start..end {
+            for (sum, v) in mean.iter_mut().zip(relative_vector(frame(i), sensor)) {
+                *sum += v;
+            }
+        }
+        for sum in mean {
+            *sum /= (end - start) as f64;
+        }
+    }
+    let initial = [shape[0], shape[1], shape[2]];
+    for bin in shape.chunks_exact_mut(6) {
+        for (axis, offset) in bin[..3].iter_mut().zip(initial) {
+            *axis -= offset;
+        }
+    }
+    shape
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+#[serde(try_from = "TapShape", into = "TapShape")]
+/// The mean tap shape for one personally calibrated position.
+pub struct TapTemplate {
+    shape: TapShape,
+    power: f64,
+}
+
+impl From<TapTemplate> for TapShape {
+    fn from(template: TapTemplate) -> Self {
+        template.shape
+    }
+}
+
+impl TryFrom<TapShape> for TapTemplate {
+    type Error = &'static str;
+
+    fn try_from(shape: TapShape) -> Result<Self, Self::Error> {
+        // A change in the difference of two i16 channels spans at most 131070 counts.
+        if !shape.iter().all(|v| v.is_finite() && v.abs() <= 131_070.0) {
+            return Err("contact template exceeds the sensor range");
+        }
+        Ok(Self::new(shape))
+    }
+}
+
+impl TapTemplate {
+    fn new(shape: TapShape) -> Self {
+        Self {
+            power: shape.iter().map(|x| x * x).sum(),
+            shape,
+        }
+    }
+
+    /// Average the admitted fitting windows for each prompted position.
+    /// Quiet windows contribute no template.
+    #[must_use]
+    pub fn fit(examples: &[CalibrationExample]) -> BTreeMap<PhysicalPosition, Self> {
+        let mut sums = BTreeMap::<PhysicalPosition, (TapShape, usize)>::new();
+        for example in examples {
+            if let Some(position) = example.position {
+                let frames = example.window.frames();
+                let shape = tap_shape(frames.len(), |i| &frames[i], position.finger.sensor_index());
+                let (sum, count) = sums.entry(position).or_default();
+                for (value, sample) in sum.iter_mut().zip(shape) {
+                    *value += sample;
+                }
+                *count += 1;
+            }
+        }
+        sums.into_iter()
+            .map(|(position, (sum, count))| {
+                (position, Self::new(sum.map(|value| value / count as f64)))
+            })
+            .collect()
+    }
+
+    fn similarity(&self, sample: &Self) -> f64 {
+        let dot = self
+            .shape
+            .iter()
+            .zip(sample.shape)
+            .map(|(a, b)| a * b)
+            .sum::<f64>();
+        // Accept a threefold change in amplitude. Beyond that range, reduce the
+        // cosine score so a small movement in the right direction stays quiet.
+        let norm = (self.power * sample.power)
+            .sqrt()
+            .max(self.power / CONTACT_GAIN_RANGE)
+            .max(sample.power / CONTACT_GAIN_RANGE)
+            .max(1.0);
+        dot / norm
+    }
 }
 
 /// A stream violation that resets all segmentation state.
@@ -49,17 +157,14 @@ impl Error for PipelineError {}
 
 /// One-hand rolling causal segmenter.
 ///
-/// A candidate starts a fixed three-frame decision delay. The newest active
-/// classification replaces the prior candidate during that delay. After one
-/// result, the pipeline suppresses repeats until four consecutive rolling
-/// windows contain no intent. The result timestamp records the commit frame
-/// even when an idle window retains an earlier classification. These constants
-/// are software baselines, not validated human timing thresholds.
+/// A hand's similarity is the best match to any of its prompted tap shapes.
+/// Slot identity and finger ownership are decided independently at commit.
 #[derive(Clone, Debug)]
 pub struct CausalPipeline {
     decoder: HandDecoder,
     frames: VecDeque<SensorFrame>,
-    state: PipelineState,
+    scores: [f64; 2],
+    cooldown: u8,
 }
 
 impl CausalPipeline {
@@ -69,7 +174,8 @@ impl CausalPipeline {
         Self {
             decoder,
             frames: VecDeque::with_capacity(WINDOW_FRAMES),
-            state: PipelineState::Ready,
+            scores: [0.0; 2],
+            cooldown: 0,
         }
     }
 
@@ -106,65 +212,28 @@ impl CausalPipeline {
             return Ok(None);
         }
 
-        let decision = self.decoder.decode_borrowed(window);
-        let state = self.state;
-        let emitted = match state {
-            PipelineState::Ready if is_no_intent(decision) => None,
-            PipelineState::Ready if is_quality_fault(decision) => {
-                self.state = PipelineState::Suppressed { idle_windows: 0 };
-                Some(decision)
-            }
-            PipelineState::Ready => {
-                self.state = PipelineState::Pending {
-                    remaining: DECISION_DELAY_FRAMES,
-                    candidate: decision,
-                };
-                None
-            }
-            PipelineState::Pending { .. } if is_quality_fault(decision) => {
-                self.state = PipelineState::Suppressed { idle_windows: 0 };
-                Some(decision)
-            }
-            PipelineState::Pending {
-                remaining,
-                candidate,
-            } => {
-                let mut candidate = if is_no_intent(decision) {
-                    candidate
-                } else {
-                    decision
-                };
-                if remaining <= 1 {
-                    self.state = PipelineState::Suppressed { idle_windows: 0 };
-                    candidate.decision_time_us = decision.decision_time_us;
-                    Some(candidate)
-                } else {
-                    self.state = PipelineState::Pending {
-                        remaining: remaining - 1,
-                        candidate,
-                    };
-                    None
-                }
-            }
-            PipelineState::Suppressed { .. } if is_quality_fault(decision) => {
-                self.state = PipelineState::Suppressed { idle_windows: 0 };
-                Some(decision)
-            }
-            PipelineState::Suppressed { idle_windows } if is_no_intent(decision) => {
-                let idle_windows = idle_windows.saturating_add(1);
-                self.state = if idle_windows >= REARM_IDLE_WINDOWS {
-                    PipelineState::Ready
-                } else {
-                    PipelineState::Suppressed { idle_windows }
-                };
-                None
-            }
-            PipelineState::Suppressed { .. } => {
-                self.state = PipelineState::Suppressed { idle_windows: 0 };
-                None
-            }
-        };
-        Ok(emitted)
+        if let Some(rejection) = self.decoder.reject_window(window) {
+            self.scores.fill(0.0);
+            self.cooldown = 0;
+            return Ok(Some(rejection));
+        }
+
+        let shapes: [TapTemplate; SENSOR_COUNT - 1] = std::array::from_fn(|sensor| {
+            TapTemplate::new(tap_shape(self.frames.len(), |i| &self.frames[i], sensor))
+        });
+        let score = self
+            .decoder
+            .contact_templates()
+            .map(|(sensor, template)| template.similarity(&shapes[sensor]))
+            .fold(0.0, f64::max);
+        let [before, peak] = self.scores;
+        self.scores = [peak, score];
+        self.cooldown = self.cooldown.saturating_sub(1);
+        if self.cooldown == 0 && peak >= CONTACT_SIMILARITY && peak > before && peak >= score {
+            self.cooldown = REFRACTORY_FRAMES;
+            return Ok(Some(self.decoder.classify_contact(window)));
+        }
+        Ok(None)
     }
 
     /// Return how many frames currently contribute to the rolling window.
@@ -176,17 +245,7 @@ impl CausalPipeline {
     /// Clear causal context and return to an empty ready state.
     pub fn reset(&mut self) {
         self.frames.clear();
-        self.state = PipelineState::Ready;
+        self.scores.fill(0.0);
+        self.cooldown = 0;
     }
-}
-
-fn is_no_intent(decision: Decision) -> bool {
-    decision.kind == DecisionKind::Abstain(AbstainReason::NoIntent)
-}
-
-fn is_quality_fault(decision: Decision) -> bool {
-    matches!(
-        decision.kind,
-        DecisionKind::Abstain(reason) if reason.invalidates_live_output()
-    )
 }

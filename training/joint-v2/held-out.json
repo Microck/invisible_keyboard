@@ -1,0 +1,4922 @@
+{
+  "app": "ap-orymTIIh4Hl3ojGFBmO1lm",
+  "baseline": [
+    {
+      "ci": {
+        "correct": [
+          420,
+          995
+        ],
+        "effectiveWpm": [
+          0.97,
+          5.7829
+        ],
+        "inserted": [
+          1515,
+          3864
+        ],
+        "missed": [
+          2027,
+          2646
+        ],
+        "substituted": [
+          71,
+          155
+        ],
+        "unmatched": [
+          1380,
+          2946
+        ]
+      },
+      "correct": 746,
+      "effectiveWpm": 3.05165,
+      "inserted": 2267,
+      "missed": 2309,
+      "policy": [
+        6.0,
+        true,
+        0.85,
+        0.04
+      ],
+      "substituted": 107,
+      "unmatched": 1912
+    },
+    {
+      "ci": {
+        "correct": [
+          39,
+          198
+        ],
+        "effectiveWpm": [
+          0.1781,
+          1.6014
+        ],
+        "inserted": [
+          55,
+          247
+        ],
+        "missed": [
+          2959,
+          3117
+        ],
+        "substituted": [
+          0,
+          9
+        ],
+        "unmatched": [
+          41,
+          168
+        ]
+      },
+      "correct": 111,
+      "effectiveWpm": 0.7615,
+      "inserted": 136,
+      "missed": 3048,
+      "policy": [
+        6.0,
+        false,
+        0.97,
+        0.04
+      ],
+      "substituted": 3,
+      "unmatched": 104
+    }
+  ],
+  "operatingCurve": [
+    {
+      "ci": {
+        "correct": [
+          400,
+          1005
+        ],
+        "effectiveWpm": [
+          1.0522,
+          6.1629
+        ],
+        "inserted": [
+          1446,
+          3303
+        ],
+        "missed": [
+          2097,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1257,
+          2727
+        ]
+      },
+      "correct": 775,
+      "effectiveWpm": 3.30521,
+      "inserted": 2084,
+      "missed": 2323,
+      "substituted": 64,
+      "threshold": 0,
+      "unmatched": 1796
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1005
+        ],
+        "effectiveWpm": [
+          1.0522,
+          6.1629
+        ],
+        "inserted": [
+          1446,
+          3303
+        ],
+        "missed": [
+          2097,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1257,
+          2727
+        ]
+      },
+      "correct": 775,
+      "effectiveWpm": 3.30521,
+      "inserted": 2084,
+      "missed": 2323,
+      "substituted": 64,
+      "threshold": 1,
+      "unmatched": 1796
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1005
+        ],
+        "effectiveWpm": [
+          1.0522,
+          6.1629
+        ],
+        "inserted": [
+          1446,
+          3303
+        ],
+        "missed": [
+          2097,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1257,
+          2727
+        ]
+      },
+      "correct": 775,
+      "effectiveWpm": 3.30521,
+      "inserted": 2084,
+      "missed": 2323,
+      "substituted": 64,
+      "threshold": 2,
+      "unmatched": 1796
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1005
+        ],
+        "effectiveWpm": [
+          1.0522,
+          6.1629
+        ],
+        "inserted": [
+          1446,
+          3303
+        ],
+        "missed": [
+          2097,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1257,
+          2727
+        ]
+      },
+      "correct": 775,
+      "effectiveWpm": 3.30521,
+      "inserted": 2084,
+      "missed": 2323,
+      "substituted": 64,
+      "threshold": 3,
+      "unmatched": 1796
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1005
+        ],
+        "effectiveWpm": [
+          1.0522,
+          6.1629
+        ],
+        "inserted": [
+          1446,
+          3303
+        ],
+        "missed": [
+          2097,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1257,
+          2727
+        ]
+      },
+      "correct": 775,
+      "effectiveWpm": 3.30521,
+      "inserted": 2084,
+      "missed": 2323,
+      "substituted": 64,
+      "threshold": 4,
+      "unmatched": 1796
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1005
+        ],
+        "effectiveWpm": [
+          1.0522,
+          6.1681
+        ],
+        "inserted": [
+          1443,
+          3303
+        ],
+        "missed": [
+          2097,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1255,
+          2727
+        ]
+      },
+      "correct": 775,
+      "effectiveWpm": 3.30645,
+      "inserted": 2082,
+      "missed": 2323,
+      "substituted": 64,
+      "threshold": 5,
+      "unmatched": 1794
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1005
+        ],
+        "effectiveWpm": [
+          1.0527,
+          6.1742
+        ],
+        "inserted": [
+          1442,
+          3300
+        ],
+        "missed": [
+          2097,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1252,
+          2724
+        ]
+      },
+      "correct": 775,
+      "effectiveWpm": 3.30832,
+      "inserted": 2079,
+      "missed": 2323,
+      "substituted": 64,
+      "threshold": 6,
+      "unmatched": 1791
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1005
+        ],
+        "effectiveWpm": [
+          1.0532,
+          6.176
+        ],
+        "inserted": [
+          1439,
+          3297
+        ],
+        "missed": [
+          2097,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1251,
+          2721
+        ]
+      },
+      "correct": 775,
+      "effectiveWpm": 3.30957,
+      "inserted": 2077,
+      "missed": 2323,
+      "substituted": 64,
+      "threshold": 7,
+      "unmatched": 1789
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1003
+        ],
+        "effectiveWpm": [
+          1.0537,
+          6.1824
+        ],
+        "inserted": [
+          1438,
+          3294
+        ],
+        "missed": [
+          2098,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1246,
+          2718
+        ]
+      },
+      "correct": 774,
+      "effectiveWpm": 3.30842,
+      "inserted": 2072,
+      "missed": 2324,
+      "substituted": 64,
+      "threshold": 8,
+      "unmatched": 1784
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1003
+        ],
+        "effectiveWpm": [
+          1.0537,
+          6.1947
+        ],
+        "inserted": [
+          1428,
+          3294
+        ],
+        "missed": [
+          2098,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1242,
+          2718
+        ]
+      },
+      "correct": 774,
+      "effectiveWpm": 3.31342,
+      "inserted": 2064,
+      "missed": 2324,
+      "substituted": 64,
+      "threshold": 9,
+      "unmatched": 1776
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          1000
+        ],
+        "effectiveWpm": [
+          1.0552,
+          6.1879
+        ],
+        "inserted": [
+          1423,
+          3285
+        ],
+        "missed": [
+          2101,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1236,
+          2710
+        ]
+      },
+      "correct": 772,
+      "effectiveWpm": 3.31049,
+      "inserted": 2055,
+      "missed": 2326,
+      "substituted": 64,
+      "threshold": 10,
+      "unmatched": 1767
+    },
+    {
+      "ci": {
+        "correct": [
+          400,
+          997
+        ],
+        "effectiveWpm": [
+          1.0574,
+          6.1943
+        ],
+        "inserted": [
+          1413,
+          3267
+        ],
+        "missed": [
+          2104,
+          2680
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1225,
+          2698
+        ]
+      },
+      "correct": 770,
+      "effectiveWpm": 3.31258,
+      "inserted": 2038,
+      "missed": 2328,
+      "substituted": 64,
+      "threshold": 11,
+      "unmatched": 1750
+    },
+    {
+      "ci": {
+        "correct": [
+          398,
+          992
+        ],
+        "effectiveWpm": [
+          1.051,
+          6.2051
+        ],
+        "inserted": [
+          1388,
+          3248
+        ],
+        "missed": [
+          2109,
+          2684
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1206,
+          2679
+        ]
+      },
+      "correct": 766,
+      "effectiveWpm": 3.31046,
+      "inserted": 2014,
+      "missed": 2332,
+      "substituted": 64,
+      "threshold": 12,
+      "unmatched": 1727
+    },
+    {
+      "ci": {
+        "correct": [
+          397,
+          971
+        ],
+        "effectiveWpm": [
+          1.0515,
+          6.0547
+        ],
+        "inserted": [
+          1343,
+          3199
+        ],
+        "missed": [
+          2130,
+          2684
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1177,
+          2620
+        ]
+      },
+      "correct": 748,
+      "effectiveWpm": 3.25817,
+      "inserted": 1973,
+      "missed": 2350,
+      "substituted": 64,
+      "threshold": 13,
+      "unmatched": 1687
+    },
+    {
+      "ci": {
+        "correct": [
+          388,
+          952
+        ],
+        "effectiveWpm": [
+          1.0381,
+          5.947
+        ],
+        "inserted": [
+          1294,
+          3145
+        ],
+        "missed": [
+          2149,
+          2698
+        ],
+        "substituted": [
+          52,
+          81
+        ],
+        "unmatched": [
+          1130,
+          2562
+        ]
+      },
+      "correct": 730,
+      "effectiveWpm": 3.20877,
+      "inserted": 1926,
+      "missed": 2368,
+      "substituted": 64,
+      "threshold": 14,
+      "unmatched": 1641
+    },
+    {
+      "ci": {
+        "correct": [
+          382,
+          929
+        ],
+        "effectiveWpm": [
+          1.0348,
+          5.8814
+        ],
+        "inserted": [
+          1262,
+          3085
+        ],
+        "missed": [
+          2174,
+          2699
+        ],
+        "substituted": [
+          48,
+          80
+        ],
+        "unmatched": [
+          1099,
+          2503
+        ]
+      },
+      "correct": 714,
+      "effectiveWpm": 3.1692,
+      "inserted": 1878,
+      "missed": 2386,
+      "substituted": 62,
+      "threshold": 15,
+      "unmatched": 1595
+    },
+    {
+      "ci": {
+        "correct": [
+          376,
+          889
+        ],
+        "effectiveWpm": [
+          1.0373,
+          5.704
+        ],
+        "inserted": [
+          1212,
+          2977
+        ],
+        "missed": [
+          2218,
+          2710
+        ],
+        "substituted": [
+          43,
+          78
+        ],
+        "unmatched": [
+          1054,
+          2405
+        ]
+      },
+      "correct": 686,
+      "effectiveWpm": 3.08237,
+      "inserted": 1820,
+      "missed": 2418,
+      "substituted": 58,
+      "threshold": 16,
+      "unmatched": 1540
+    },
+    {
+      "ci": {
+        "correct": [
+          370,
+          855
+        ],
+        "effectiveWpm": [
+          1.0393,
+          5.5599
+        ],
+        "inserted": [
+          1153,
+          2875
+        ],
+        "missed": [
+          2251,
+          2721
+        ],
+        "substituted": [
+          40,
+          77
+        ],
+        "unmatched": [
+          1005,
+          2324
+        ]
+      },
+      "correct": 661,
+      "effectiveWpm": 3.01308,
+      "inserted": 1750,
+      "missed": 2445,
+      "substituted": 56,
+      "threshold": 17,
+      "unmatched": 1475
+    },
+    {
+      "ci": {
+        "correct": [
+          353,
+          819
+        ],
+        "effectiveWpm": [
+          1.0003,
+          5.303
+        ],
+        "inserted": [
+          1117,
+          2741
+        ],
+        "missed": [
+          2293,
+          2741
+        ],
+        "substituted": [
+          34,
+          76
+        ],
+        "unmatched": [
+          953,
+          2221
+        ]
+      },
+      "correct": 627,
+      "effectiveWpm": 2.9031,
+      "inserted": 1677,
+      "missed": 2483,
+      "substituted": 52,
+      "threshold": 18,
+      "unmatched": 1408
+    },
+    {
+      "ci": {
+        "correct": [
+          345,
+          791
+        ],
+        "effectiveWpm": [
+          0.9935,
+          5.25
+        ],
+        "inserted": [
+          1013,
+          2614
+        ],
+        "missed": [
+          2322,
+          2766
+        ],
+        "substituted": [
+          32,
+          71
+        ],
+        "unmatched": [
+          871,
+          2122
+        ]
+      },
+      "correct": 605,
+      "effectiveWpm": 2.8597,
+      "inserted": 1580,
+      "missed": 2508,
+      "substituted": 49,
+      "threshold": 19,
+      "unmatched": 1323
+    },
+    {
+      "ci": {
+        "correct": [
+          319,
+          758
+        ],
+        "effectiveWpm": [
+          0.9834,
+          5.1747
+        ],
+        "inserted": [
+          935,
+          2445
+        ],
+        "missed": [
+          2352,
+          2793
+        ],
+        "substituted": [
+          32,
+          68
+        ],
+        "unmatched": [
+          810,
+          1990
+        ]
+      },
+      "correct": 580,
+      "effectiveWpm": 2.79997,
+      "inserted": 1481,
+      "missed": 2534,
+      "substituted": 48,
+      "threshold": 20,
+      "unmatched": 1233
+    },
+    {
+      "ci": {
+        "correct": [
+          295,
+          719
+        ],
+        "effectiveWpm": [
+          0.9466,
+          4.995
+        ],
+        "inserted": [
+          870,
+          2259
+        ],
+        "missed": [
+          2399,
+          2820
+        ],
+        "substituted": [
+          27,
+          67
+        ],
+        "unmatched": [
+          734,
+          1842
+        ]
+      },
+      "correct": 546,
+      "effectiveWpm": 2.69913,
+      "inserted": 1375,
+      "missed": 2572,
+      "substituted": 44,
+      "threshold": 21,
+      "unmatched": 1141
+    },
+    {
+      "ci": {
+        "correct": [
+          273,
+          679
+        ],
+        "effectiveWpm": [
+          0.913,
+          4.7662
+        ],
+        "inserted": [
+          807,
+          2101
+        ],
+        "missed": [
+          2440,
+          2840
+        ],
+        "substituted": [
+          24,
+          63
+        ],
+        "unmatched": [
+          684,
+          1702
+        ]
+      },
+      "correct": 512,
+      "effectiveWpm": 2.58985,
+      "inserted": 1274,
+      "missed": 2609,
+      "substituted": 41,
+      "threshold": 22,
+      "unmatched": 1057
+    },
+    {
+      "ci": {
+        "correct": [
+          250,
+          641
+        ],
+        "effectiveWpm": [
+          0.8701,
+          4.6363
+        ],
+        "inserted": [
+          734,
+          1957
+        ],
+        "missed": [
+          2479,
+          2865
+        ],
+        "substituted": [
+          21,
+          62
+        ],
+        "unmatched": [
+          634,
+          1546
+        ]
+      },
+      "correct": 483,
+      "effectiveWpm": 2.50757,
+      "inserted": 1162,
+      "missed": 2641,
+      "substituted": 38,
+      "threshold": 23,
+      "unmatched": 960
+    },
+    {
+      "ci": {
+        "correct": [
+          230,
+          615
+        ],
+        "effectiveWpm": [
+          0.8221,
+          4.4874
+        ],
+        "inserted": [
+          666,
+          1814
+        ],
+        "missed": [
+          2506,
+          2885
+        ],
+        "substituted": [
+          16,
+          62
+        ],
+        "unmatched": [
+          572,
+          1368
+        ]
+      },
+      "correct": 458,
+      "effectiveWpm": 2.43585,
+      "inserted": 1060,
+      "missed": 2668,
+      "substituted": 36,
+      "threshold": 24,
+      "unmatched": 868
+    },
+    {
+      "ci": {
+        "correct": [
+          221,
+          574
+        ],
+        "effectiveWpm": [
+          0.8038,
+          4.2792
+        ],
+        "inserted": [
+          592,
+          1713
+        ],
+        "missed": [
+          2550,
+          2897
+        ],
+        "substituted": [
+          15,
+          59
+        ],
+        "unmatched": [
+          513,
+          1258
+        ]
+      },
+      "correct": 429,
+      "effectiveWpm": 2.32809,
+      "inserted": 978,
+      "missed": 2700,
+      "substituted": 33,
+      "threshold": 25,
+      "unmatched": 795
+    },
+    {
+      "ci": {
+        "correct": [
+          211,
+          544
+        ],
+        "effectiveWpm": [
+          0.7856,
+          3.9591
+        ],
+        "inserted": [
+          522,
+          1546
+        ],
+        "missed": [
+          2582,
+          2910
+        ],
+        "substituted": [
+          14,
+          59
+        ],
+        "unmatched": [
+          457,
+          1134
+        ]
+      },
+      "correct": 399,
+      "effectiveWpm": 2.21465,
+      "inserted": 886,
+      "missed": 2731,
+      "substituted": 32,
+      "threshold": 26,
+      "unmatched": 717
+    },
+    {
+      "ci": {
+        "correct": [
+          187,
+          511
+        ],
+        "effectiveWpm": [
+          0.7147,
+          3.6939
+        ],
+        "inserted": [
+          467,
+          1444
+        ],
+        "missed": [
+          2613,
+          2941
+        ],
+        "substituted": [
+          11,
+          53
+        ],
+        "unmatched": [
+          406,
+          1051
+        ]
+      },
+      "correct": 368,
+      "effectiveWpm": 2.08395,
+      "inserted": 809,
+      "missed": 2766,
+      "substituted": 28,
+      "threshold": 27,
+      "unmatched": 651
+    },
+    {
+      "ci": {
+        "correct": [
+          169,
+          474
+        ],
+        "effectiveWpm": [
+          0.6802,
+          3.3853
+        ],
+        "inserted": [
+          394,
+          1346
+        ],
+        "missed": [
+          2647,
+          2967
+        ],
+        "substituted": [
+          11,
+          53
+        ],
+        "unmatched": [
+          349,
+          953
+        ]
+      },
+      "correct": 334,
+      "effectiveWpm": 1.93101,
+      "inserted": 727,
+      "missed": 2800,
+      "substituted": 28,
+      "threshold": 28,
+      "unmatched": 577
+    },
+    {
+      "ci": {
+        "correct": [
+          149,
+          449
+        ],
+        "effectiveWpm": [
+          0.6318,
+          3.1667
+        ],
+        "inserted": [
+          337,
+          1253
+        ],
+        "missed": [
+          2675,
+          2991
+        ],
+        "substituted": [
+          11,
+          53
+        ],
+        "unmatched": [
+          298,
+          865
+        ]
+      },
+      "correct": 307,
+      "effectiveWpm": 1.80862,
+      "inserted": 654,
+      "missed": 2827,
+      "substituted": 28,
+      "threshold": 29,
+      "unmatched": 516
+    },
+    {
+      "ci": {
+        "correct": [
+          134,
+          427
+        ],
+        "effectiveWpm": [
+          0.599,
+          2.9477
+        ],
+        "inserted": [
+          302,
+          1175
+        ],
+        "missed": [
+          2697,
+          3004
+        ],
+        "substituted": [
+          11,
+          53
+        ],
+        "unmatched": [
+          260,
+          792
+        ]
+      },
+      "correct": 284,
+      "effectiveWpm": 1.6983,
+      "inserted": 597,
+      "missed": 2850,
+      "substituted": 28,
+      "threshold": 30,
+      "unmatched": 465
+    },
+    {
+      "ci": {
+        "correct": [
+          123,
+          409
+        ],
+        "effectiveWpm": [
+          0.5706,
+          2.7397
+        ],
+        "inserted": [
+          266,
+          1089
+        ],
+        "missed": [
+          2719,
+          3022
+        ],
+        "substituted": [
+          10,
+          50
+        ],
+        "unmatched": [
+          229,
+          729
+        ]
+      },
+      "correct": 262,
+      "effectiveWpm": 1.59154,
+      "inserted": 541,
+      "missed": 2875,
+      "substituted": 25,
+      "threshold": 31,
+      "unmatched": 422
+    },
+    {
+      "ci": {
+        "correct": [
+          106,
+          374
+        ],
+        "effectiveWpm": [
+          0.5333,
+          2.438
+        ],
+        "inserted": [
+          235,
+          1023
+        ],
+        "missed": [
+          2755,
+          3035
+        ],
+        "substituted": [
+          10,
+          47
+        ],
+        "unmatched": [
+          207,
+          672
+        ]
+      },
+      "correct": 232,
+      "effectiveWpm": 1.43001,
+      "inserted": 489,
+      "missed": 2907,
+      "substituted": 23,
+      "threshold": 32,
+      "unmatched": 378
+    },
+    {
+      "ci": {
+        "correct": [
+          100,
+          347
+        ],
+        "effectiveWpm": [
+          0.5318,
+          2.2185
+        ],
+        "inserted": [
+          204,
+          955
+        ],
+        "missed": [
+          2780,
+          3047
+        ],
+        "substituted": [
+          9,
+          44
+        ],
+        "unmatched": [
+          179,
+          630
+        ]
+      },
+      "correct": 212,
+      "effectiveWpm": 1.32404,
+      "inserted": 442,
+      "missed": 2928,
+      "substituted": 22,
+      "threshold": 33,
+      "unmatched": 337
+    },
+    {
+      "ci": {
+        "correct": [
+          91,
+          335
+        ],
+        "effectiveWpm": [
+          0.5221,
+          2.1039
+        ],
+        "inserted": [
+          170,
+          885
+        ],
+        "missed": [
+          2801,
+          3055
+        ],
+        "substituted": [
+          8,
+          38
+        ],
+        "unmatched": [
+          146,
+          590
+        ]
+      },
+      "correct": 200,
+      "effectiveWpm": 1.2662,
+      "inserted": 396,
+      "missed": 2943,
+      "substituted": 19,
+      "threshold": 34,
+      "unmatched": 299
+    },
+    {
+      "ci": {
+        "correct": [
+          80,
+          318
+        ],
+        "effectiveWpm": [
+          0.4929,
+          2.0115
+        ],
+        "inserted": [
+          145,
+          825
+        ],
+        "missed": [
+          2818,
+          3067
+        ],
+        "substituted": [
+          8,
+          36
+        ],
+        "unmatched": [
+          123,
+          546
+        ]
+      },
+      "correct": 187,
+      "effectiveWpm": 1.19661,
+      "inserted": 359,
+      "missed": 2957,
+      "substituted": 18,
+      "threshold": 35,
+      "unmatched": 268
+    },
+    {
+      "ci": {
+        "correct": [
+          71,
+          290
+        ],
+        "effectiveWpm": [
+          0.4268,
+          1.9096
+        ],
+        "inserted": [
+          131,
+          745
+        ],
+        "missed": [
+          2843,
+          3077
+        ],
+        "substituted": [
+          8,
+          36
+        ],
+        "unmatched": [
+          106,
+          490
+        ]
+      },
+      "correct": 172,
+      "effectiveWpm": 1.11257,
+      "inserted": 321,
+      "missed": 2972,
+      "substituted": 18,
+      "threshold": 36,
+      "unmatched": 236
+    },
+    {
+      "ci": {
+        "correct": [
+          68,
+          266
+        ],
+        "effectiveWpm": [
+          0.3983,
+          1.7688
+        ],
+        "inserted": [
+          107,
+          649
+        ],
+        "missed": [
+          2868,
+          3082
+        ],
+        "substituted": [
+          8,
+          33
+        ],
+        "unmatched": [
+          82,
+          413
+        ]
+      },
+      "correct": 159,
+      "effectiveWpm": 1.04308,
+      "inserted": 273,
+      "missed": 2986,
+      "substituted": 17,
+      "threshold": 37,
+      "unmatched": 196
+    },
+    {
+      "ci": {
+        "correct": [
+          56,
+          246
+        ],
+        "effectiveWpm": [
+          0.3171,
+          1.6932
+        ],
+        "inserted": [
+          90,
+          576
+        ],
+        "missed": [
+          2891,
+          3096
+        ],
+        "substituted": [
+          7,
+          27
+        ],
+        "unmatched": [
+          67,
+          359
+        ]
+      },
+      "correct": 145,
+      "effectiveWpm": 0.96126,
+      "inserted": 239,
+      "missed": 3002,
+      "substituted": 15,
+      "threshold": 38,
+      "unmatched": 170
+    },
+    {
+      "ci": {
+        "correct": [
+          48,
+          218
+        ],
+        "effectiveWpm": [
+          0.2873,
+          1.4535
+        ],
+        "inserted": [
+          73,
+          506
+        ],
+        "missed": [
+          2923,
+          3105
+        ],
+        "substituted": [
+          7,
+          26
+        ],
+        "unmatched": [
+          54,
+          315
+        ]
+      },
+      "correct": 126,
+      "effectiveWpm": 0.84345,
+      "inserted": 207,
+      "missed": 3022,
+      "substituted": 14,
+      "threshold": 39,
+      "unmatched": 147
+    },
+    {
+      "ci": {
+        "correct": [
+          45,
+          206
+        ],
+        "effectiveWpm": [
+          0.2824,
+          1.3571
+        ],
+        "inserted": [
+          72,
+          471
+        ],
+        "missed": [
+          2934,
+          3109
+        ],
+        "substituted": [
+          6,
+          24
+        ],
+        "unmatched": [
+          52,
+          299
+        ]
+      },
+      "correct": 118,
+      "effectiveWpm": 0.79271,
+      "inserted": 196,
+      "missed": 3031,
+      "substituted": 13,
+      "threshold": 40,
+      "unmatched": 140
+    },
+    {
+      "ci": {
+        "correct": [
+          37,
+          191
+        ],
+        "effectiveWpm": [
+          0.2444,
+          1.1691
+        ],
+        "inserted": [
+          56,
+          416
+        ],
+        "missed": [
+          2955,
+          3120
+        ],
+        "substituted": [
+          3,
+          20
+        ],
+        "unmatched": [
+          44,
+          268
+        ]
+      },
+      "correct": 103,
+      "effectiveWpm": 0.69857,
+      "inserted": 167,
+      "missed": 3049,
+      "substituted": 10,
+      "threshold": 41,
+      "unmatched": 119
+    },
+    {
+      "ci": {
+        "correct": [
+          33,
+          181
+        ],
+        "effectiveWpm": [
+          0.2173,
+          1.0642
+        ],
+        "inserted": [
+          51,
+          375
+        ],
+        "missed": [
+          2965,
+          3126
+        ],
+        "substituted": [
+          1,
+          20
+        ],
+        "unmatched": [
+          38,
+          247
+        ]
+      },
+      "correct": 95,
+      "effectiveWpm": 0.64761,
+      "inserted": 151,
+      "missed": 3058,
+      "substituted": 9,
+      "threshold": 42,
+      "unmatched": 107
+    },
+    {
+      "ci": {
+        "correct": [
+          29,
+          164
+        ],
+        "effectiveWpm": [
+          0.1971,
+          0.9535
+        ],
+        "inserted": [
+          46,
+          339
+        ],
+        "missed": [
+          2983,
+          3131
+        ],
+        "substituted": [
+          0,
+          16
+        ],
+        "unmatched": [
+          36,
+          225
+        ]
+      },
+      "correct": 85,
+      "effectiveWpm": 0.58242,
+      "inserted": 136,
+      "missed": 3070,
+      "substituted": 7,
+      "threshold": 43,
+      "unmatched": 95
+    },
+    {
+      "ci": {
+        "correct": [
+          24,
+          146
+        ],
+        "effectiveWpm": [
+          0.1732,
+          0.8435
+        ],
+        "inserted": [
+          37,
+          309
+        ],
+        "missed": [
+          3001,
+          3136
+        ],
+        "substituted": [
+          0,
+          16
+        ],
+        "unmatched": [
+          32,
+          213
+        ]
+      },
+      "correct": 75,
+      "effectiveWpm": 0.51672,
+      "inserted": 119,
+      "missed": 3081,
+      "substituted": 6,
+      "threshold": 44,
+      "unmatched": 87
+    },
+    {
+      "ci": {
+        "correct": [
+          18,
+          128
+        ],
+        "effectiveWpm": [
+          0.1285,
+          0.7137
+        ],
+        "inserted": [
+          28,
+          286
+        ],
+        "missed": [
+          3021,
+          3144
+        ],
+        "substituted": [
+          0,
+          14
+        ],
+        "unmatched": [
+          24,
+          195
+        ]
+      },
+      "correct": 62,
+      "effectiveWpm": 0.42911,
+      "inserted": 106,
+      "missed": 3096,
+      "substituted": 4,
+      "threshold": 45,
+      "unmatched": 76
+    },
+    {
+      "ci": {
+        "correct": [
+          17,
+          110
+        ],
+        "effectiveWpm": [
+          0.1212,
+          0.6441
+        ],
+        "inserted": [
+          25,
+          235
+        ],
+        "missed": [
+          3040,
+          3145
+        ],
+        "substituted": [
+          0,
+          14
+        ],
+        "unmatched": [
+          22,
+          159
+        ]
+      },
+      "correct": 55,
+      "effectiveWpm": 0.38277,
+      "inserted": 88,
+      "missed": 3103,
+      "substituted": 4,
+      "threshold": 46,
+      "unmatched": 63
+    },
+    {
+      "ci": {
+        "correct": [
+          16,
+          96
+        ],
+        "effectiveWpm": [
+          0.1138,
+          0.5705
+        ],
+        "inserted": [
+          19,
+          215
+        ],
+        "missed": [
+          3055,
+          3146
+        ],
+        "substituted": [
+          0,
+          13
+        ],
+        "unmatched": [
+          14,
+          153
+        ]
+      },
+      "correct": 49,
+      "effectiveWpm": 0.34227,
+      "inserted": 77,
+      "missed": 3110,
+      "substituted": 3,
+      "threshold": 47,
+      "unmatched": 56
+    },
+    {
+      "ci": {
+        "correct": [
+          12,
+          88
+        ],
+        "effectiveWpm": [
+          0.076,
+          0.532
+        ],
+        "inserted": [
+          15,
+          209
+        ],
+        "missed": [
+          3062,
+          3150
+        ],
+        "substituted": [
+          0,
+          13
+        ],
+        "unmatched": [
+          13,
+          150
+        ]
+      },
+      "correct": 44,
+      "effectiveWpm": 0.30773,
+      "inserted": 73,
+      "missed": 3115,
+      "substituted": 3,
+      "threshold": 48,
+      "unmatched": 53
+    },
+    {
+      "ci": {
+        "correct": [
+          9,
+          88
+        ],
+        "effectiveWpm": [
+          0.0608,
+          0.5203
+        ],
+        "inserted": [
+          15,
+          185
+        ],
+        "missed": [
+          3071,
+          3153
+        ],
+        "substituted": [
+          0,
+          5
+        ],
+        "unmatched": [
+          13,
+          135
+        ]
+      },
+      "correct": 42,
+      "effectiveWpm": 0.29465,
+      "inserted": 65,
+      "missed": 3119,
+      "substituted": 1,
+      "threshold": 49,
+      "unmatched": 49
+    },
+    {
+      "ci": {
+        "correct": [
+          7,
+          75
+        ],
+        "effectiveWpm": [
+          0.0456,
+          0.4496
+        ],
+        "inserted": [
+          13,
+          150
+        ],
+        "missed": [
+          3084,
+          3155
+        ],
+        "substituted": [
+          0,
+          5
+        ],
+        "unmatched": [
+          12,
+          107
+        ]
+      },
+      "correct": 35,
+      "effectiveWpm": 0.24638,
+      "inserted": 54,
+      "missed": 3126,
+      "substituted": 1,
+      "threshold": 50,
+      "unmatched": 40
+    },
+    {
+      "ci": {
+        "correct": [
+          7,
+          61
+        ],
+        "effectiveWpm": [
+          0.0457,
+          0.4136
+        ],
+        "inserted": [
+          10,
+          137
+        ],
+        "missed": [
+          3098,
+          3155
+        ],
+        "substituted": [
+          0,
+          5
+        ],
+        "unmatched": [
+          10,
+          99
+        ]
+      },
+      "correct": 31,
+      "effectiveWpm": 0.2187,
+      "inserted": 47,
+      "missed": 3130,
+      "substituted": 1,
+      "threshold": 51,
+      "unmatched": 36
+    },
+    {
+      "ci": {
+        "correct": [
+          7,
+          55
+        ],
+        "effectiveWpm": [
+          0.0457,
+          0.3993
+        ],
+        "inserted": [
+          10,
+          124
+        ],
+        "missed": [
+          3104,
+          3155
+        ],
+        "substituted": [
+          0,
+          5
+        ],
+        "unmatched": [
+          9,
+          86
+        ]
+      },
+      "correct": 29,
+      "effectiveWpm": 0.20485,
+      "inserted": 43,
+      "missed": 3132,
+      "substituted": 1,
+      "threshold": 52,
+      "unmatched": 32
+    },
+    {
+      "ci": {
+        "correct": [
+          7,
+          46
+        ],
+        "effectiveWpm": [
+          0.0441,
+          0.3602
+        ],
+        "inserted": [
+          8,
+          105
+        ],
+        "missed": [
+          3114,
+          3155
+        ],
+        "substituted": [
+          0,
+          5
+        ],
+        "unmatched": [
+          7,
+          67
+        ]
+      },
+      "correct": 25,
+      "effectiveWpm": 0.17698,
+      "inserted": 36,
+      "missed": 3136,
+      "substituted": 1,
+      "threshold": 53,
+      "unmatched": 25
+    },
+    {
+      "ci": {
+        "correct": [
+          6,
+          46
+        ],
+        "effectiveWpm": [
+          0.0383,
+          0.3537
+        ],
+        "inserted": [
+          8,
+          85
+        ],
+        "missed": [
+          3116,
+          3156
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          7,
+          55
+        ]
+      },
+      "correct": 24,
+      "effectiveWpm": 0.17022,
+      "inserted": 31,
+      "missed": 3138,
+      "substituted": 0,
+      "threshold": 54,
+      "unmatched": 22
+    },
+    {
+      "ci": {
+        "correct": [
+          5,
+          41
+        ],
+        "effectiveWpm": [
+          0.0306,
+          0.3202
+        ],
+        "inserted": [
+          7,
+          78
+        ],
+        "missed": [
+          3121,
+          3157
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          6,
+          53
+        ]
+      },
+      "correct": 21,
+      "effectiveWpm": 0.14903,
+      "inserted": 29,
+      "missed": 3141,
+      "substituted": 0,
+      "threshold": 55,
+      "unmatched": 21
+    },
+    {
+      "ci": {
+        "correct": [
+          5,
+          37
+        ],
+        "effectiveWpm": [
+          0.0306,
+          0.2769
+        ],
+        "inserted": [
+          6,
+          65
+        ],
+        "missed": [
+          3125,
+          3157
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          6,
+          49
+        ]
+      },
+      "correct": 19,
+      "effectiveWpm": 0.13505,
+      "inserted": 24,
+      "missed": 3143,
+      "substituted": 0,
+      "threshold": 56,
+      "unmatched": 20
+    },
+    {
+      "ci": {
+        "correct": [
+          5,
+          35
+        ],
+        "effectiveWpm": [
+          0.0305,
+          0.2741
+        ],
+        "inserted": [
+          4,
+          56
+        ],
+        "missed": [
+          3127,
+          3157
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          4,
+          38
+        ]
+      },
+      "correct": 18,
+      "effectiveWpm": 0.1281,
+      "inserted": 20,
+      "missed": 3144,
+      "substituted": 0,
+      "threshold": 57,
+      "unmatched": 16
+    },
+    {
+      "ci": {
+        "correct": [
+          3,
+          34
+        ],
+        "effectiveWpm": [
+          0.0229,
+          0.2702
+        ],
+        "inserted": [
+          4,
+          56
+        ],
+        "missed": [
+          3128,
+          3159
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          4,
+          38
+        ]
+      },
+      "correct": 17,
+      "effectiveWpm": 0.12099,
+      "inserted": 20,
+      "missed": 3145,
+      "substituted": 0,
+      "threshold": 58,
+      "unmatched": 16
+    },
+    {
+      "ci": {
+        "correct": [
+          3,
+          32
+        ],
+        "effectiveWpm": [
+          0.0229,
+          0.2491
+        ],
+        "inserted": [
+          4,
+          42
+        ],
+        "missed": [
+          3130,
+          3159
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          4,
+          25
+        ]
+      },
+      "correct": 16,
+      "effectiveWpm": 0.11401,
+      "inserted": 16,
+      "missed": 3146,
+      "substituted": 0,
+      "threshold": 59,
+      "unmatched": 12
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          24
+        ],
+        "effectiveWpm": [
+          0.0074,
+          0.1738
+        ],
+        "inserted": [
+          4,
+          42
+        ],
+        "missed": [
+          3138,
+          3162
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          4,
+          25
+        ]
+      },
+      "correct": 11,
+      "effectiveWpm": 0.07838,
+      "inserted": 16,
+      "missed": 3151,
+      "substituted": 0,
+      "threshold": 60,
+      "unmatched": 12
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          22
+        ],
+        "effectiveWpm": [
+          0.0075,
+          0.1676
+        ],
+        "inserted": [
+          3,
+          34
+        ],
+        "missed": [
+          3140,
+          3162
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          3,
+          21
+        ]
+      },
+      "correct": 10,
+      "effectiveWpm": 0.07133,
+      "inserted": 13,
+      "missed": 3152,
+      "substituted": 0,
+      "threshold": 61,
+      "unmatched": 10
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          15
+        ],
+        "effectiveWpm": [
+          0.0075,
+          0.1032
+        ],
+        "inserted": [
+          3,
+          18
+        ],
+        "missed": [
+          3147,
+          3162
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          3,
+          18
+        ]
+      },
+      "correct": 7,
+      "effectiveWpm": 0.04999,
+      "inserted": 9,
+      "missed": 3155,
+      "substituted": 0,
+      "threshold": 62,
+      "unmatched": 9
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          10
+        ],
+        "effectiveWpm": [
+          0.0073,
+          0.0757
+        ],
+        "inserted": [
+          1,
+          13
+        ],
+        "missed": [
+          3152,
+          3162
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          1,
+          13
+        ]
+      },
+      "correct": 5,
+      "effectiveWpm": 0.03574,
+      "inserted": 6,
+      "missed": 3157,
+      "substituted": 0,
+      "threshold": 63,
+      "unmatched": 6
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          8
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0499
+        ],
+        "inserted": [
+          1,
+          10
+        ],
+        "missed": [
+          3154,
+          3162
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          1,
+          10
+        ]
+      },
+      "correct": 3,
+      "effectiveWpm": 0.02145,
+      "inserted": 5,
+      "missed": 3159,
+      "substituted": 0,
+      "threshold": 64,
+      "unmatched": 5
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          8
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0499
+        ],
+        "inserted": [
+          0,
+          8
+        ],
+        "missed": [
+          3154,
+          3162
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          8
+        ]
+      },
+      "correct": 3,
+      "effectiveWpm": 0.02146,
+      "inserted": 4,
+      "missed": 3159,
+      "substituted": 0,
+      "threshold": 65,
+      "unmatched": 4
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          6
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0293
+        ],
+        "inserted": [
+          0,
+          8
+        ],
+        "missed": [
+          3156,
+          3162
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          8
+        ]
+      },
+      "correct": 2,
+      "effectiveWpm": 0.01431,
+      "inserted": 4,
+      "missed": 3160,
+      "substituted": 0,
+      "threshold": 66,
+      "unmatched": 4
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          5
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0203
+        ],
+        "inserted": [
+          0,
+          6
+        ],
+        "missed": [
+          3157,
+          3162
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          6
+        ]
+      },
+      "correct": 1,
+      "effectiveWpm": 0.00716,
+      "inserted": 2,
+      "missed": 3161,
+      "substituted": 0,
+      "threshold": 67,
+      "unmatched": 2
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          6
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          6
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 2,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 68,
+      "unmatched": 2
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          6
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          6
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 2,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 69,
+      "unmatched": 2
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          6
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          6
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 2,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 70,
+      "unmatched": 2
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          6
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          6
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 2,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 71,
+      "unmatched": 2
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          3
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          3
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 1,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 72,
+      "unmatched": 1
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 73,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 74,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 75,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 76,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 77,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 78,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 79,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 80,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 81,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 82,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 83,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 84,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 85,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 86,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 87,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 88,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 89,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 90,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 91,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 92,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 93,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 94,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 95,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 96,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 97,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 98,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 99,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 100,
+      "unmatched": 0
+    },
+    {
+      "ci": {
+        "correct": [
+          0,
+          0
+        ],
+        "effectiveWpm": [
+          0.0,
+          0.0
+        ],
+        "inserted": [
+          0,
+          0
+        ],
+        "missed": [
+          3161,
+          3163
+        ],
+        "substituted": [
+          0,
+          0
+        ],
+        "unmatched": [
+          0,
+          0
+        ]
+      },
+      "correct": 0,
+      "effectiveWpm": 0.0,
+      "inserted": 0,
+      "missed": 3162,
+      "substituted": 0,
+      "threshold": 101,
+      "unmatched": 0
+    }
+  ],
+  "pairedOnlineMinusStaticWpmCi": [
+    -0.00586,
+    0.00178
+  ],
+  "pairedWpmCiPrecisionVsE": [
+    -0.74528,
+    0.29137
+  ],
+  "pairedWpmCiVsE": {
+    "conservative": [
+      -0.46349,
+      0.45885
+    ],
+    "threshold": [
+      -0.40566,
+      0.3631
+    ]
+  },
+  "people": 6,
+  "personalOnline": {
+    "audit": {
+      "calibrated": {
+        "bins": [
+          [
+            43,
+            5,
+            0.08095
+          ],
+          [
+            834,
+            206,
+            0.16221
+          ],
+          [
+            1169,
+            288,
+            0.24558
+          ],
+          [
+            565,
+            163,
+            0.34293
+          ],
+          [
+            226,
+            81,
+            0.44026
+          ],
+          [
+            60,
+            20,
+            0.54296
+          ],
+          [
+            24,
+            12,
+            0.62814
+          ],
+          [
+            2,
+            0,
+            0.71906
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ]
+        ],
+        "brier": 0.19771744310855865,
+        "ece": 0.04772376802087523
+      },
+      "changedKeys": 0,
+      "maxDirectionShift": 0.30608,
+      "raw": {
+        "bins": [
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            2923,
+            775,
+            0.96614
+          ]
+        ],
+        "brier": 0.6838045716285706,
+        "ece": 0.7009991127825582
+      },
+      "updates": 372
+    },
+    "ci": {
+      "correct": [
+        376,
+        889
+      ],
+      "effectiveWpm": [
+        1.0344,
+        5.7031
+      ],
+      "inserted": [
+        1214,
+        2992
+      ],
+      "missed": [
+        2219,
+        2710
+      ],
+      "substituted": [
+        41,
+        78
+      ],
+      "unmatched": [
+        1054,
+        2423
+      ]
+    },
+    "primary": {
+      "correct": 686,
+      "effectiveWpm": 3.07932,
+      "inserted": 1826,
+      "missed": 2419,
+      "substituted": 57,
+      "unmatched": 1546
+    },
+    "quartiles": [
+      {
+        "correct": 178,
+        "effectiveWpm": 3.41997,
+        "inserted": 415,
+        "missed": 691,
+        "substituted": 23,
+        "unmatched": 345
+      },
+      {
+        "correct": 183,
+        "effectiveWpm": 3.2953,
+        "inserted": 495,
+        "missed": 663,
+        "substituted": 12,
+        "unmatched": 424
+      },
+      {
+        "correct": 168,
+        "effectiveWpm": 2.95572,
+        "inserted": 463,
+        "missed": 576,
+        "substituted": 12,
+        "unmatched": 395
+      },
+      {
+        "correct": 157,
+        "effectiveWpm": 2.63671,
+        "inserted": 453,
+        "missed": 489,
+        "substituted": 10,
+        "unmatched": 382
+      }
+    ]
+  },
+  "personalStatic": {
+    "audit": {
+      "calibrated": {
+        "bins": [
+          [
+            44,
+            5,
+            0.08134
+          ],
+          [
+            847,
+            207,
+            0.16241
+          ],
+          [
+            1160,
+            288,
+            0.24539
+          ],
+          [
+            566,
+            162,
+            0.34245
+          ],
+          [
+            222,
+            80,
+            0.44011
+          ],
+          [
+            59,
+            22,
+            0.54197
+          ],
+          [
+            23,
+            11,
+            0.6259
+          ],
+          [
+            2,
+            0,
+            0.71906
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ]
+        ],
+        "brier": 0.1974354237318039,
+        "ece": 0.047401157686033764
+      },
+      "changedKeys": 0,
+      "maxDirectionShift": 0.0,
+      "raw": {
+        "bins": [
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            2923,
+            775,
+            0.96614
+          ]
+        ],
+        "brier": 0.6838045716285706,
+        "ece": 0.7009991127825582
+      },
+      "updates": 0
+    },
+    "ci": {
+      "correct": [
+        376,
+        889
+      ],
+      "effectiveWpm": [
+        1.0373,
+        5.704
+      ],
+      "inserted": [
+        1212,
+        2977
+      ],
+      "missed": [
+        2218,
+        2710
+      ],
+      "substituted": [
+        43,
+        78
+      ],
+      "unmatched": [
+        1054,
+        2405
+      ]
+    },
+    "primary": {
+      "correct": 686,
+      "effectiveWpm": 3.08237,
+      "inserted": 1820,
+      "missed": 2418,
+      "substituted": 58,
+      "unmatched": 1540
+    },
+    "quartiles": [
+      {
+        "correct": 178,
+        "effectiveWpm": 3.4174,
+        "inserted": 416,
+        "missed": 691,
+        "substituted": 23,
+        "unmatched": 346
+      },
+      {
+        "correct": 183,
+        "effectiveWpm": 3.2953,
+        "inserted": 494,
+        "missed": 662,
+        "substituted": 13,
+        "unmatched": 423
+      },
+      {
+        "correct": 168,
+        "effectiveWpm": 2.96777,
+        "inserted": 458,
+        "missed": 576,
+        "substituted": 12,
+        "unmatched": 390
+      },
+      {
+        "correct": 157,
+        "effectiveWpm": 2.63907,
+        "inserted": 452,
+        "missed": 489,
+        "substituted": 10,
+        "unmatched": 381
+      }
+    ]
+  },
+  "precisionStatic": {
+    "audit": {
+      "calibrated": {
+        "bins": [
+          [
+            2,
+            0,
+            0.08664
+          ],
+          [
+            99,
+            41,
+            0.17385
+          ],
+          [
+            590,
+            183,
+            0.25791
+          ],
+          [
+            595,
+            190,
+            0.3417
+          ],
+          [
+            219,
+            67,
+            0.4403
+          ],
+          [
+            72,
+            30,
+            0.54062
+          ],
+          [
+            10,
+            2,
+            0.6186
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ]
+        ],
+        "brier": 0.22822819650173187,
+        "ece": 0.0697181500499175
+      },
+      "changedKeys": 0,
+      "maxDirectionShift": 0.0,
+      "raw": {
+        "bins": [
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            1587,
+            513,
+            0.98375
+          ]
+        ],
+        "brier": 0.6541346311569214,
+        "ece": 0.66049670023819
+      },
+      "updates": 0
+    },
+    "ci": {
+      "correct": [
+        24,
+        172
+      ],
+      "effectiveWpm": [
+        0.1746,
+        1.0334
+      ],
+      "inserted": [
+        63,
+        403
+      ],
+      "missed": [
+        2986,
+        3136
+      ],
+      "substituted": [
+        0,
+        10
+      ],
+      "unmatched": [
+        48,
+        265
+      ]
+    },
+    "primary": {
+      "correct": 88,
+      "effectiveWpm": 0.59809,
+      "inserted": 166,
+      "missed": 3070,
+      "substituted": 4,
+      "unmatched": 118
+    },
+    "quartiles": [
+      {
+        "correct": 15,
+        "effectiveWpm": 0.41528,
+        "inserted": 31,
+        "missed": 877,
+        "substituted": 0,
+        "unmatched": 22
+      },
+      {
+        "correct": 29,
+        "effectiveWpm": 0.78764,
+        "inserted": 45,
+        "missed": 827,
+        "substituted": 2,
+        "unmatched": 33
+      },
+      {
+        "correct": 18,
+        "effectiveWpm": 0.48608,
+        "inserted": 46,
+        "missed": 738,
+        "substituted": 0,
+        "unmatched": 27
+      },
+      {
+        "correct": 26,
+        "effectiveWpm": 0.69603,
+        "inserted": 44,
+        "missed": 628,
+        "substituted": 2,
+        "unmatched": 36
+      }
+    ]
+  },
+  "primaryStatic": {
+    "audit": {
+      "calibrated": {
+        "bins": [
+          [
+            44,
+            5,
+            0.08134
+          ],
+          [
+            847,
+            207,
+            0.16241
+          ],
+          [
+            1160,
+            288,
+            0.24539
+          ],
+          [
+            566,
+            162,
+            0.34245
+          ],
+          [
+            222,
+            80,
+            0.44011
+          ],
+          [
+            59,
+            22,
+            0.54197
+          ],
+          [
+            23,
+            11,
+            0.6259
+          ],
+          [
+            2,
+            0,
+            0.71906
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ]
+        ],
+        "brier": 0.1974354237318039,
+        "ece": 0.047401157686033764
+      },
+      "changedKeys": 0,
+      "maxDirectionShift": 0.0,
+      "raw": {
+        "bins": [
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            0,
+            0,
+            null
+          ],
+          [
+            2923,
+            775,
+            0.96614
+          ]
+        ],
+        "brier": 0.6838045716285706,
+        "ece": 0.7009991127825582
+      },
+      "updates": 0
+    },
+    "ci": {
+      "correct": [
+        376,
+        889
+      ],
+      "effectiveWpm": [
+        1.0373,
+        5.704
+      ],
+      "inserted": [
+        1212,
+        2977
+      ],
+      "missed": [
+        2218,
+        2710
+      ],
+      "substituted": [
+        43,
+        78
+      ],
+      "unmatched": [
+        1054,
+        2405
+      ]
+    },
+    "primary": {
+      "correct": 686,
+      "effectiveWpm": 3.08237,
+      "inserted": 1820,
+      "missed": 2418,
+      "substituted": 58,
+      "unmatched": 1540
+    },
+    "quartiles": [
+      {
+        "correct": 178,
+        "effectiveWpm": 3.4174,
+        "inserted": 416,
+        "missed": 691,
+        "substituted": 23,
+        "unmatched": 346
+      },
+      {
+        "correct": 183,
+        "effectiveWpm": 3.2953,
+        "inserted": 494,
+        "missed": 662,
+        "substituted": 13,
+        "unmatched": 423
+      },
+      {
+        "correct": 168,
+        "effectiveWpm": 2.96777,
+        "inserted": 458,
+        "missed": 576,
+        "substituted": 12,
+        "unmatched": 390
+      },
+      {
+        "correct": 157,
+        "effectiveWpm": 2.63907,
+        "inserted": 452,
+        "missed": 489,
+        "substituted": 10,
+        "unmatched": 381
+      }
+    ]
+  },
+  "referenceComparisons": 36,
+  "seconds": 1675.5279999256134,
+  "sizes": {
+    "augmented": {
+      "archiveBytes": 28434,
+      "extraCalibrationScratchUpperBound": 7872,
+      "heads": {
+        "bias": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7733,
+          "onlineExtraBytes": 384,
+          "personalBytes": 597,
+          "personalScalars": 526,
+          "sharedConfidenceScalars": 8
+        },
+        "event-shape": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 8169,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "event-slope": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 8229,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "global": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7136,
+          "onlineExtraBytes": 0,
+          "personalBytes": 0,
+          "personalScalars": 0,
+          "sharedConfidenceScalars": 8
+        },
+        "lane-e": {
+          "estimatedPackedFlash": 24044,
+          "estimatedWorkingRam": 7665,
+          "onlineExtraBytes": 0,
+          "personalBytes": 529,
+          "personalScalars": 509,
+          "sharedConfidenceScalars": 0
+        },
+        "open": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7669,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "prototype": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7669,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "scaled": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7765,
+          "onlineExtraBytes": 384,
+          "personalBytes": 629,
+          "personalScalars": 534,
+          "sharedConfidenceScalars": 8
+        }
+      },
+      "historyFrames": 16,
+      "maxKeyedSlotsPerHand": 16,
+      "networkFlashBytes": 24044,
+      "parameters": 22451,
+      "scratchBytes": {
+        "allInt8LayerInputsAndHidden": 2700,
+        "floatEmbeddingAndPersonalQueries": 600,
+        "floatSlotAndEventReadouts": 836,
+        "historyPreviousQueryAndDecision": 312,
+        "largestInt32LayerAccumulator": 1536,
+        "rawInt16Ring": 1152
+      }
+    },
+    "continued": {
+      "archiveBytes": 28452,
+      "extraCalibrationScratchUpperBound": 7872,
+      "heads": {
+        "bias": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7733,
+          "onlineExtraBytes": 384,
+          "personalBytes": 597,
+          "personalScalars": 526,
+          "sharedConfidenceScalars": 8
+        },
+        "event-shape": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 8169,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "event-slope": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 8229,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "global": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7136,
+          "onlineExtraBytes": 0,
+          "personalBytes": 0,
+          "personalScalars": 0,
+          "sharedConfidenceScalars": 8
+        },
+        "lane-e": {
+          "estimatedPackedFlash": 24044,
+          "estimatedWorkingRam": 7665,
+          "onlineExtraBytes": 0,
+          "personalBytes": 529,
+          "personalScalars": 509,
+          "sharedConfidenceScalars": 0
+        },
+        "open": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7669,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "prototype": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7669,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "scaled": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7765,
+          "onlineExtraBytes": 384,
+          "personalBytes": 629,
+          "personalScalars": 534,
+          "sharedConfidenceScalars": 8
+        }
+      },
+      "historyFrames": 16,
+      "maxKeyedSlotsPerHand": 16,
+      "networkFlashBytes": 24044,
+      "parameters": 22451,
+      "scratchBytes": {
+        "allInt8LayerInputsAndHidden": 2700,
+        "floatEmbeddingAndPersonalQueries": 600,
+        "floatSlotAndEventReadouts": 836,
+        "historyPreviousQueryAndDecision": 312,
+        "largestInt32LayerAccumulator": 1536,
+        "rawInt16Ring": 1152
+      }
+    },
+    "lane-e": {
+      "archiveBytes": 28497,
+      "extraCalibrationScratchUpperBound": 7872,
+      "heads": {
+        "bias": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7733,
+          "onlineExtraBytes": 384,
+          "personalBytes": 597,
+          "personalScalars": 526,
+          "sharedConfidenceScalars": 8
+        },
+        "event-shape": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 8169,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "event-slope": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 8229,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "global": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7136,
+          "onlineExtraBytes": 0,
+          "personalBytes": 0,
+          "personalScalars": 0,
+          "sharedConfidenceScalars": 8
+        },
+        "lane-e": {
+          "estimatedPackedFlash": 24044,
+          "estimatedWorkingRam": 7665,
+          "onlineExtraBytes": 0,
+          "personalBytes": 529,
+          "personalScalars": 509,
+          "sharedConfidenceScalars": 0
+        },
+        "open": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7669,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "prototype": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7669,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "scaled": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7765,
+          "onlineExtraBytes": 384,
+          "personalBytes": 629,
+          "personalScalars": 534,
+          "sharedConfidenceScalars": 8
+        }
+      },
+      "historyFrames": 16,
+      "maxKeyedSlotsPerHand": 16,
+      "networkFlashBytes": 24044,
+      "parameters": 22451,
+      "scratchBytes": {
+        "allInt8LayerInputsAndHidden": 2700,
+        "floatEmbeddingAndPersonalQueries": 600,
+        "floatSlotAndEventReadouts": 836,
+        "historyPreviousQueryAndDecision": 312,
+        "largestInt32LayerAccumulator": 1536,
+        "rawInt16Ring": 1152
+      }
+    },
+    "long-augmented": {
+      "archiveBytes": 28454,
+      "extraCalibrationScratchUpperBound": 7872,
+      "heads": {
+        "bias": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 10037,
+          "onlineExtraBytes": 384,
+          "personalBytes": 597,
+          "personalScalars": 526,
+          "sharedConfidenceScalars": 8
+        },
+        "event-shape": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 10473,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "event-slope": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 10533,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "global": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 9440,
+          "onlineExtraBytes": 0,
+          "personalBytes": 0,
+          "personalScalars": 0,
+          "sharedConfidenceScalars": 8
+        },
+        "lane-e": {
+          "estimatedPackedFlash": 24044,
+          "estimatedWorkingRam": 9969,
+          "onlineExtraBytes": 0,
+          "personalBytes": 529,
+          "personalScalars": 509,
+          "sharedConfidenceScalars": 0
+        },
+        "open": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 9973,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "prototype": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 9973,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "scaled": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 10069,
+          "onlineExtraBytes": 384,
+          "personalBytes": 629,
+          "personalScalars": 534,
+          "sharedConfidenceScalars": 8
+        }
+      },
+      "historyFrames": 48,
+      "maxKeyedSlotsPerHand": 16,
+      "networkFlashBytes": 24044,
+      "parameters": 22451,
+      "scratchBytes": {
+        "allInt8LayerInputsAndHidden": 2700,
+        "floatEmbeddingAndPersonalQueries": 600,
+        "floatSlotAndEventReadouts": 836,
+        "historyPreviousQueryAndDecision": 312,
+        "largestInt32LayerAccumulator": 1536,
+        "rawInt16Ring": 3456
+      }
+    },
+    "long-timing": {
+      "archiveBytes": 28455,
+      "extraCalibrationScratchUpperBound": 7872,
+      "heads": {
+        "bias": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 10037,
+          "onlineExtraBytes": 384,
+          "personalBytes": 597,
+          "personalScalars": 526,
+          "sharedConfidenceScalars": 8
+        },
+        "event-shape": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 10473,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "event-slope": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 10533,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "global": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 9440,
+          "onlineExtraBytes": 0,
+          "personalBytes": 0,
+          "personalScalars": 0,
+          "sharedConfidenceScalars": 8
+        },
+        "lane-e": {
+          "estimatedPackedFlash": 24044,
+          "estimatedWorkingRam": 9969,
+          "onlineExtraBytes": 0,
+          "personalBytes": 529,
+          "personalScalars": 509,
+          "sharedConfidenceScalars": 0
+        },
+        "open": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 9973,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "prototype": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 9973,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "scaled": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 10069,
+          "onlineExtraBytes": 384,
+          "personalBytes": 629,
+          "personalScalars": 534,
+          "sharedConfidenceScalars": 8
+        }
+      },
+      "historyFrames": 48,
+      "maxKeyedSlotsPerHand": 16,
+      "networkFlashBytes": 24044,
+      "parameters": 22451,
+      "scratchBytes": {
+        "allInt8LayerInputsAndHidden": 2700,
+        "floatEmbeddingAndPersonalQueries": 600,
+        "floatSlotAndEventReadouts": 836,
+        "historyPreviousQueryAndDecision": 312,
+        "largestInt32LayerAccumulator": 1536,
+        "rawInt16Ring": 3456
+      }
+    },
+    "short-timing": {
+      "archiveBytes": 28443,
+      "extraCalibrationScratchUpperBound": 7872,
+      "heads": {
+        "bias": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7733,
+          "onlineExtraBytes": 384,
+          "personalBytes": 597,
+          "personalScalars": 526,
+          "sharedConfidenceScalars": 8
+        },
+        "event-shape": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 8169,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "event-slope": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 8229,
+          "onlineExtraBytes": 384,
+          "personalBytes": 1033,
+          "personalScalars": 635,
+          "sharedConfidenceScalars": 8
+        },
+        "global": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7136,
+          "onlineExtraBytes": 0,
+          "personalBytes": 0,
+          "personalScalars": 0,
+          "sharedConfidenceScalars": 8
+        },
+        "lane-e": {
+          "estimatedPackedFlash": 24044,
+          "estimatedWorkingRam": 7665,
+          "onlineExtraBytes": 0,
+          "personalBytes": 529,
+          "personalScalars": 509,
+          "sharedConfidenceScalars": 0
+        },
+        "open": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7669,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "prototype": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7669,
+          "onlineExtraBytes": 384,
+          "personalBytes": 533,
+          "personalScalars": 510,
+          "sharedConfidenceScalars": 8
+        },
+        "scaled": {
+          "estimatedPackedFlash": 24076,
+          "estimatedWorkingRam": 7765,
+          "onlineExtraBytes": 384,
+          "personalBytes": 629,
+          "personalScalars": 534,
+          "sharedConfidenceScalars": 8
+        }
+      },
+      "historyFrames": 16,
+      "maxKeyedSlotsPerHand": 16,
+      "networkFlashBytes": 24044,
+      "parameters": 22451,
+      "scratchBytes": {
+        "allInt8LayerInputsAndHidden": 2700,
+        "floatEmbeddingAndPersonalQueries": 600,
+        "floatSlotAndEventReadouts": 836,
+        "historyPreviousQueryAndDecision": 312,
+        "largestInt32LayerAccumulator": 1536,
+        "rawInt16Ring": 1152
+      }
+    }
+  },
+  "split": "test",
+  "targets": 3162
+}

@@ -539,7 +539,7 @@ an incomplete record does not make its checks pass or authorize commissioning.
    report.
    The command prompts in hand order, sensor index order, then the six face
    order above. Press Enter only after positioning the carrier. After one
-   second of settling it records exactly 600 consecutive frames for that hand.
+   second of settling it records consecutive frames until the target sensor supplies 600 distinct conversions.
    Each block retains all six sensors, but only the prompted sensor contributes
    to that face mean. Repositioning and settling frames are not in the selected
    source dataset; this is not a continuous acquisition qualification capture.
@@ -549,26 +549,27 @@ an incomplete record does not make its checks pass or authorize commissioning.
    faults, changed identity, clock regression, sequence gaps, clipped target readings, target gyro
    components over 100 LSB in absolute value, or target acceleration component
    ranges over 820 LSB. A face must span at least 2.9 device-clock seconds with
-   strictly advancing target sample timestamps. Reject the clock-unsynced flag:
+   strictly advancing timestamps for distinct target conversions. Validate every flagged
+   repeat against its age, axes and timestamp. Reject the clock-unsynced flag:
    it denotes a controller-clock fault, not a pending host-clock fit. This
    characterization does not qualify host/device clock alignment.
    Abort on Ctrl-C, device disconnect, or the 1,200-second total limit; keep
    partial raw evidence but publish no axis report.
 4. Replay the selected session in the same fixed block order and compute each
    face's mean raw accelerometer vector using integer division toward zero.
-   Require exactly 600 frames per block and no extra records. Select one unique,
+   Count only fresh target conversions toward the 600. Retain every frame, validate all six channels, and record each block's observed frame count. Reject trailing records. Select one unique,
    determinant-positive signed permutation from raw sensor axes to the carrier
    frame and apply the same matrix to accelerometer and gyro vectors. Reject
    ambiguity or a reflection instead of guessing.
-5. Emit an `invisible-keyboard-axis-characterization-v1` report. Use
+5. Emit an `invisible-keyboard-axis-characterization-v2` report. Use
    `expected_gravity_lsb = 8192`,
    `maximum_component_residual_lsb = 820`, and
    `minimum_samples_per_face = 600`. For every sensor, store the six raw means,
-   sample counts, selected `axis_map`, recomputed maximum component residual,
+   distinct sample counts, observed frame counts, selected `axis_map`, recomputed maximum component residual,
    and pass result. The implementation must recompute residuals and every pass
    bit from those raw means. A failed sensor makes the whole report fail.
 6. The report also stores its report ID, completion time, characterizer build,
-   method ID `fixed-order-600-stationary-iks3-v1`, exact coordinate convention,
+   method ID `fixed-order-600-conversions-iks3-v2`, exact coordinate convention,
    candidate manifest hash, source
    session hash, and exact rig-evidence hash. Hash the implementation's compact
    canonical report JSON. A raw `sha256sum` of differently formatted JSON is not
@@ -794,6 +795,7 @@ Pass only when:
 - the analyzer sees the complete boot anchor before any INT1 or I2C activity,
   then the exact configuration and arming transfers. The first normal D8
   snapshot maps to sequence 0 and normal D8 ordinal N maps to frame sequence N;
+- qualify the 10 ms operating limit for each sensor over the entire capture. Report the distribution and maximum time from the preceding INT1 edge to the next conversion’s D9 fall, plus repeat, decimation and fault counts;
 - the full capture reports pre-admission pulses separately and accounts for
   every admitted INT1 pulse, corresponding read or pending-read collision,
   D9 cache commit, and D8 snapshot. Every completed motion read is selected
@@ -805,7 +807,7 @@ Pass only when:
   is cache eligibility. Any same-sensor physical INT1 before that fall
   invalidates the capture;
 - at every 200 Hz boundary, main locks the same cache, raises D8, copies and
-  consumes all six slots, holds D8 for at least 2 us, lowers it, and unlocks.
+  clears the pending bits for all six slots, holds D8 for at least 2 us, lowers it, and unlocks.
   D8 rise is the aggregate eligibility boundary and the copied array remains
   immutable during encoding. Each selected sensor value is its newest
   unambiguous eligible read before that boundary;

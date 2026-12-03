@@ -176,6 +176,14 @@ admission of the next same-sensor edge. D8 rises before the first of six cache
 slots is copied, then waits at least 2 us after the final slot is consumed
 before falling. The shared cache lock prevents D8 and D9 from overlapping.
 
+Each INT1 GPIO event latches a 1 MHz hardware timer through PPI. TIMER3 and
+TIMER4 each serve three pins and reserve a fourth capture register for reading
+service time. The IRQ subtracts the captured delay from the floor of system
+uptime to bound the physical edge from below. At D8 the cache uses the end of
+the current uptime tick as an upper bound. A repeat is eligible only when
+these bounds are at most 10,000 µs apart. The bound can discard a conversion
+near the limit. The logic-analyzer trace still measures its physical age.
+
 The first normal D8 after the boot anchor produces frame sequence 0. Every
 later normal D8 advances sequence exactly once, whether or not a host has the
 CDC device open. A received frame with sequence N therefore maps to normal D8
@@ -260,10 +268,13 @@ Six fixed sensor work items feed one serial work queue and one latest-sample
 cache slot per sensor after the startup item finishes. The independent
 aggregate cadence is 200 Hz, or 5000 us. A
 new completed 208 Hz read may replace an older read that no aggregate selected;
-this is deliberate decimation and does not set acquisition overrun. The exact
-data-ready edge timestamp remains attached to the selected reading. A pulse
+this is deliberate decimation. When no new read is available, a normal snapshot
+can repeat the last clean conversion through the manifest's `repeat_age_limit_us`.
+The per-sensor REPEAT bit identifies it, and its data-ready edge timestamp stays
+unchanged. Gate 0A measures the source period plus edge-to-commit latency and
+qualifies this 10 ms operating limit on each rig. A pulse
 while its sensor read/work is still pending, a bus/read/configuration failure,
-missing fresh sample, missed aggregate deadline, invalid offset, application
+missing or expired sample, missed aggregate deadline, invalid offset, application
 slot backpressure, or synchronous FIFO admission failure still latches a real
 acquisition fault.
 

@@ -1,0 +1,73 @@
+{
+  "how_we_type_v2_keyboard_events": {
+    "quantile_probabilities": [
+      0.05,
+      0.25,
+      0.5,
+      0.75,
+      0.95
+    ],
+    "other_hand": {
+      "n": 13222,
+      "iki_ms": [
+        62,
+        93,
+        125,
+        187,
+        405
+      ]
+    },
+    "same_hand_other_finger": {
+      "n": 9579,
+      "iki_ms": [
+        62,
+        94,
+        155,
+        217,
+        436
+      ]
+    },
+    "same_finger": {
+      "n": 5610,
+      "iki_ms": [
+        124,
+        155,
+        187,
+        219,
+        405
+      ]
+    }
+  },
+  "aalto_136m_typist_summaries": {
+    "iki_ms": {
+      "mean": 238.66,
+      "sd": 111.6
+    },
+    "key_down_to_up_ms": {
+      "mean": 116.25,
+      "sd": 23.88
+    },
+    "rollover_ratio": {
+      "mean": 0.25,
+      "sd": 0.17
+    },
+    "error_correction_keystrokes_percent": {
+      "mean": 6.31,
+      "sd": 4.48
+    },
+    "uncorrected_error_percent": {
+      "mean": 1.167,
+      "sd": 1.43
+    }
+  },
+  "irwin_touchscreen_dwell_ms_group_without_motor_disability": {
+    "mean": 90,
+    "sd": 10
+  },
+  "asakawa_touchscreen_tap_completion_ms": {
+    "mean": 133,
+    "sd": 83
+  },
+  "passive_desk_finger_contact_duration_ms": null,
+  "passive_desk_ring_peak_acceleration_m_s2": null
+}

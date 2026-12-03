@@ -1,7 +1,8 @@
 //! Explicit deterministic signal generator for software and fault testing.
 //!
 //! The generator assigns orthogonal synthetic impulse directions to physical
-//! positions. That is a test fixture, not a model of real human biomechanics.
+//! positions. Decoder contracts use these known vectors as their analytic
+//! oracle. The physical data generator and browser share the core in `twin/`.
 
 use crate::{
     decoder::{CalibrationExample, TapWindow},

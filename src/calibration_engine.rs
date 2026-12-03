@@ -1047,6 +1047,10 @@ fn validate_calibration_from_evidence(
         .flat_map(|source| source.block_ids.iter().copied())
         .collect::<Vec<_>>();
     let report = ValidationReport::new(ValidationReportInput {
+        repeats: [
+            qualified.session().summary().left.repeats,
+            qualified.session().summary().right.repeats,
+        ],
         artifact_sha256,
         acquisition_manifest_sha256: manifest
             .sha256()

@@ -35,7 +35,7 @@
       <section id="screen-connect" class="screen" data-screen="connect" hidden>
         <p class="step">Step 1 of 7</p>
         <h2>Connect the wearables</h2>
-        <p>Connect both controllers. Core-28 on a 34-position physical grid requires all six sensors on each hand.</p>
+        <p>Connect both controllers. Core-28 requires all six sensors on each hand.</p>
         <div class="status-grid">
           <article><h3>Left hand</h3><p id="left-status">Waiting</p></article>
           <article><h3>Right hand</h3><p id="right-status">Waiting</p></article>
@@ -61,15 +61,15 @@
         </dl>
         <p id="keyboard-layout-copy">__SUPPORTED_KEYBOARD_LAYOUT_COPY__</p>
         <section class="position-tutorial" aria-labelledby="position-tutorial-title">
-          <h3 id="position-tutorial-title">Core-28 on a 34-position physical grid</h3>
-          <p>Reviewing this map is not scored. Follow the exact hand and finger ownership shown during every later target.</p>
-          <div class="keyboard-map tutorial-map" role="grid" aria-label="Core-28 on a 34-position physical grid">
+          <h3 id="position-tutorial-title">Core-28 staggered US QWERTY layout</h3>
+          <p>Reviewing this map is not scored. Use your left index for B. On the surface, tap below V with your left thumb for Backspace and below N with your right thumb for Space.</p>
+          <table class="keyboard-map tutorial-map" role="grid" aria-label="Core-28 staggered US QWERTY layout">
             __CORE28_TUTORIAL_LAYOUT__
-          </div>
-          <div class="ownership-grid" aria-label="Exact Core-28 finger ownership on the 34-position grid">
+          </table>
+          <div class="ownership-grid" aria-label="Core-28 finger assignments">
             __CORE28_OWNERSHIP_LAYOUT__
           </div>
-          <p class="plain-rule">Six reserved positions are deliberate negative examples: left outer thumb, comma, period, semicolon, slash, and right outer thumb. They emit no key.</p>
+          <p class="plain-rule">Six reserved positions are deliberate negative examples. They emit no key. Tap the punctuation where it sits on your keyboard. The outer thumb targets are below C and M.</p>
         </section>
         <p>Confirm both the US QWERTY positions and the finger ownership before sensor capture starts.</p>
         <div class="layout-confirmation" aria-label="Keyboard layout confirmation">
@@ -101,12 +101,12 @@
         <p class="step">Step 6 of 7</p>
         <h2>Move the keyboard away</h2>
         <p id="surface-stage">Passive-surface fitting is active. Follow each cue on the plain surface.</p>
-        <p>Use the plain surface. Tap the highlighted imagined position, then return to the home pose.</p>
+        <p>Imagine the staggered rows of your keyboard on the plain surface. Tap the highlighted position, then return to your home pose.</p>
         <p>A target counts as complete only after causal sensor evidence confirms the prompted hand and finger. Showing or acknowledging the cue does not record contact.</p>
         <div id="surface-prompt" class="key-target" aria-live="polite">Waiting for a target</div>
-        <div id="surface-layout" class="keyboard-map target-map" role="grid" aria-label="Current Core-28 target map on the 34-position grid">
+        <table id="surface-layout" class="keyboard-map target-map" role="grid" aria-label="Current target on the staggered US QWERTY layout">
           __CORE28_TARGET_LAYOUT__
-        </div>
+        </table>
         <dl class="facts"><dt>Training targets completed</dt><dd id="surface-coverage">0 of 0</dd></dl>
       </section>
 
